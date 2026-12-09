@@ -1,0 +1,89 @@
+name: Qualify original Android 15 stock image
+on:
+  push:
+    branches: [diagnostics/api35-stock-r09-20261209]
+    paths:
+      - .github/workflows/qualify-api35-r09.yml
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Qualify KVM and stock framework identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          out="$GITHUB_WORKSPACE/guest-qualification"
+          mkdir -p "$out"
+          work=$(mktemp -d "$RUNNER_TEMP/api35-r09.XXXXXXXX")
+          emulator_pid=
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            getfacl --absolute-names /dev/kvm > "$work/kvm.acl"
+            sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          fi
+          cleanup() {
+            if [ -n "$emulator_pid" ]; then
+              timeout 15 adb -s emulator-5556 emu kill >/dev/null 2>&1 || true
+              kill "$emulator_pid" 2>/dev/null || true
+            fi
+            if [ -f "$work/kvm.acl" ]; then sudo setfacl --restore="$work/kvm.acl"; fi
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+          test -r /dev/kvm && test -w /dev/kvm
+          emu="$ANDROID_HOME/emulator/emulator"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          avd="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          test -x "$emu" && test -x "$sdk" && test -x "$avd"
+          "$emu" -version > "$out/emulator-version.txt" 2>&1
+          "$emu" -accel-check > "$out/acceleration.txt" 2>&1
+          package='system-images;android-35;google_apis;x86_64'
+          if [ ! -f "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/package.xml" ]; then
+            (yes || true) | "$sdk" --install "$package" > "$work/sdk.log" 2>&1 || { tail -20 "$work/sdk.log"; exit 1; }
+          fi
+          export ANDROID_AVD_HOME="$work/avd"
+          mkdir -p "$ANDROID_AVD_HOME" "$work/image"
+          printf 'no\n' | "$avd" create avd --name pc-stock-r09 --package "$package" --device pixel_6
+          url='https://dl.google.com/android/repository/sys-img/google_apis/x86_64-35_r09.zip'
+          printf '%s\n' "$url" > "$out/archive-source.txt"
+          curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 10 --max-time 300 --output "$work/archive.zip" "$url"
+          (cd "$work" && sha256sum archive.zip) > "$out/archive-sha256.txt"
+          unzip -q "$work/archive.zip" -d "$work/image"
+          mapfile -t images < <(find "$work/image" -type f -name system.img)
+          test "${#images[@]}" -eq 1
+          image=$(dirname "${images[0]}")
+          test -f "$image/source.properties"
+          grep -E '^(Pkg\.Revision|AndroidVersion\.ApiLevel|SystemImage\.Abi|SystemImage\.TagId)=' "$image/source.properties" > "$out/archive-properties.txt"
+          grep -qx 'Pkg.Revision=9' "$out/archive-properties.txt"
+          grep -qx 'AndroidVersion.ApiLevel=35' "$out/archive-properties.txt"
+          adb start-server
+          "$emu" -avd pc-stock-r09 -sysdir "$image" -port 5556 -no-window -no-audio -no-snapshot -no-boot-anim -accel on -gpu swiftshader_indirect -memory 3072 > "$work/emulator.log" 2>&1 &
+          emulator_pid=$!
+          timeout 340 bash -c '
+            while :; do
+              kill -0 "$1" 2>/dev/null || exit 3
+              boot=$(timeout 5 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")
+              if [ "$boot" = 1 ]; then exit 0; fi
+              sleep 2
+            done
+          ' bash "$emulator_pid" || { tail -25 "$work/emulator.log"; exit 1; }
+          device=(adb -s emulator-5556)
+          fingerprint=$("${device[@]}" shell getprop ro.build.fingerprint | tr -d '\r')
+          abi=$("${device[@]}" shell getprop ro.product.cpu.abi | tr -d '\r')
+          page_size=$("${device[@]}" shell getconf PAGE_SIZE | tr -d '\r')
+          guest_hash=$("${device[@]}" exec-out cat /system/framework/services.jar | sha256sum | cut -c1-64)
+          printf 'fingerprint=%s\nabi=%s\npage_size=%s\nservices_jar_sha256=%s\n' "$fingerprint" "$abi" "$page_size" "$guest_hash" | tee "$out/guest-identity.txt"
+          test "$fingerprint" = 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+          test "$abi" = x86_64
+          test "$page_size" = 4096
+          test "$guest_hash" = '1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6'
+          printf 'original_stock_guest=qualified\n' | tee "$out/result.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api35-r09-stock-guest-qualification
+          path: guest-qualification
+          if-no-files-found: warn
