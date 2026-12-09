@@ -116,14 +116,27 @@ jobs:
           timeout 480 python3 verification/api35/cts_range_zip.py "$suite_url" "$work" "$out/cts-selected-archive-members.json"
           launcher="$work/android-cts/tools/cts-tradefed"
           chmod u+x "$launcher"
+          # R10 defaults to ATS. These arguments target the bundled compatibility console.
+          aapt_dir="$ANDROID_HOME/build-tools/35.0.0"
+          if [ ! -x "$aapt_dir/aapt2" ]; then
+            "$sdk" --install 'build-tools;35.0.0' > "$work/build-tools.log" 2>&1
+          fi
+          test -x "$aapt_dir/aapt2"
+          export PATH="$aapt_dir:$PATH"
+          export USE_ATS=false
           java -version > "$out/java-version.txt" 2>&1
+          aapt2 version > "$out/aapt2-version.txt"
+          printf 'launcher=CompatibilityConsole\ndevice_state=%s\n' \
+            "$(adb -s emulator-5556 get-state)" > "$out/cts-launcher.txt"
           cts_exit=0
           timeout 600 "$launcher" run commandAndExit cts -s emulator-5556 --abi x86_64 \
             -m CtsAppTestCases -t 'android.app.cts.ActivityManagerProcessStateTest#testFgsSticky1' \
             > "$work/cts.log" 2>&1 || cts_exit=$?
-          printf 'cts_process_exit=%s\n' "$cts_exit" | tee "$out/cts-exit.txt"
-          grep -E 'CtsAppTestCases|testFgsSticky1|[Ee]rror|[Ff]ail|[Ss]kip|[Cc]ould not|[Ss]ession' "$work/cts.log" | tail -90 > "$out/cts-excerpt.txt" || true
-          tail -25 "$out/cts-excerpt.txt"
+          printf 'cts_process_exit=%s\ncts_console_bytes=%s\n' "$cts_exit" \
+            "$(wc -c < "$work/cts.log")" | tee "$out/cts-exit.txt"
+          grep -E 'CtsAppTestCases|testFgsSticky1|[Ee]rror|[Ff]ail|[Ss]kip|[Cc]ould not|[Ss]ession|not found|[Rr]equired|[Ii]nvalid|[Ee]xception' "$work/cts.log" \
+            | sed "s|$work|[WORK]|g" | cut -c1-400 | tail -60 > "$out/cts-excerpt.txt" || true
+          tail -18 "$out/cts-excerpt.txt"
           python3 - "$work/android-cts/results" "$out" "$cts_exit" <<'VERIFY_CTS'
           import json, pathlib, re, sys, xml.etree.ElementTree as ET
           root, out = map(pathlib.Path, sys.argv[1:3])
