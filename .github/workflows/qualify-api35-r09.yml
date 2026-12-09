@@ -48,6 +48,15 @@ jobs:
           test -x "$emu"
           test -x "$ANDROID_HOME/platform-tools/adb"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          # QEMU links libpulse even when launched with -no-audio.
+          engine="$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          test -x "$engine"
+          if ! ldconfig -p | grep -F 'libpulse.so.0' > /dev/null; then
+            sudo apt-get -o Acquire::Retries=2 update > "$work/system-deps.log" 2>&1 || { tail -20 "$work/system-deps.log"; exit 1; }
+            sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends libpulse0 >> "$work/system-deps.log" 2>&1 || { tail -20 "$work/system-deps.log"; exit 1; }
+          fi
+          LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib:${LD_LIBRARY_PATH:-}" ldd "$engine" > "$out/emulator-linkage.txt"
+          if grep -F 'not found' "$out/emulator-linkage.txt"; then exit 1; fi
           "$emu" -version > "$out/emulator-version.txt" 2>&1
           "$emu" -accel-check > "$out/acceleration.txt" 2>&1
           package='system-images;android-35;google_apis;x86_64'
