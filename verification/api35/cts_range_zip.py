@@ -16,8 +16,13 @@ import zipfile
 BLOCK = 4 * 1024 * 1024
 MAX_NETWORK = 640 * 1024 * 1024
 MAX_EXTRACT = 2 * 1024 * 1024 * 1024
-PLAN_PRECONDITIONS = 'android-cts/testcases/CtsPreconditions/x86_64/CtsPreconditions.apk'
-PRECONDITIONS_SHA256 = 'f0889d67b1e05b585fc00ef8924dc6070958bfb701efc3b4a7e10b007e4fad9f'
+# APK prerequisites reached recursively from the official R10 cts plan XML.
+PLAN_APK_SHA256 = {
+    'android-cts/testcases/CtsPreconditions/x86_64/CtsPreconditions.apk':
+        'f0889d67b1e05b585fc00ef8924dc6070958bfb701efc3b4a7e10b007e4fad9f',
+    'android-cts/testcases/CtsDeviceInfo/x86_64/CtsDeviceInfo.apk':
+        '817daae059e00e8670055a455332cecca16d449a08e2f775ee6a8a27ae846945',
+}
 
 
 class RangeArchive(io.RawIOBase):
@@ -88,7 +93,7 @@ def selected(path):
     if p.is_absolute() or '..' in p.parts or '\\' in path or len(p.parts)<2 or p.parts[0]!='android-cts':
         return False
     parts=p.parts[1:]
-    return (path==PLAN_PRECONDITIONS or parts[0]=='tools' or
+    return (path in PLAN_APK_SHA256 or parts[0]=='tools' or
             parts[0]=='testcases' and len(parts)>1 and
             (parts[1]=='CtsAppTestCases' or
              len(parts)==2 and (parts[1].endswith('.config') or parts[1].startswith('CtsAppTestCases.'))))
@@ -99,7 +104,7 @@ def extract(url,dest,receipt,opener=urlopen,origin='https://dl.google.com'):
     with RangeArchive(url,opener,origin) as remote, zipfile.ZipFile(remote) as z:
         entries=[x for x in z.infolist() if selected(x.filename) and not x.is_dir()]
         assert any(x.filename=='android-cts/tools/cts-tradefed' for x in entries)
-        assert any(x.filename==PLAN_PRECONDITIONS for x in entries), 'Official CTS plan prerequisite APK missing'
+        assert PLAN_APK_SHA256.keys() <= {x.filename for x in entries}, 'An official CTS plan prerequisite APK is missing'
         assert any(re.search(r'/CtsAppTestCases\.config$',x.filename) for x in entries), 'Exact module config missing'
         assert any(re.search(r'/CtsAppTestCases\.apk$',x.filename) for x in entries), 'Exact module APK missing'
         assert sum(x.file_size for x in entries)<=MAX_EXTRACT, 'Selected files exceed disk budget'
@@ -114,8 +119,8 @@ def extract(url,dest,receipt,opener=urlopen,origin='https://dl.google.com'):
                 while b:=r.read(1024*1024): w.write(b);digest.update(b)
             p.chmod(0o755 if mode&0o111 else 0o644)
             sha256=digest.hexdigest()
-            if x.filename==PLAN_PRECONDITIONS:
-                assert sha256==PRECONDITIONS_SHA256, 'Official CTS plan prerequisite fingerprint differs'
+            if x.filename in PLAN_APK_SHA256:
+                assert sha256==PLAN_APK_SHA256[x.filename], 'Official CTS plan prerequisite fingerprint differs'
             items.append(dict(path=x.filename,size=x.file_size,sha256=sha256))
         result=dict(url=url,objectBytes=remote.size,receivedBytes=remote.network,
                     validator=remote.validator,selected=items,scope='selected archive members, not a whole-archive hash')
