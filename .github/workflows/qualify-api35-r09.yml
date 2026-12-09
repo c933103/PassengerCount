@@ -4,6 +4,7 @@ on:
     branches: [diagnostics/api35-stock-r09-20261209]
     paths:
       - .github/workflows/qualify-api35-r09.yml
+      - verification/api35/cts_range_zip.py
 permissions:
   contents: read
 jobs:
@@ -11,6 +12,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -109,11 +113,7 @@ jobs:
           # Official single compatibility test on the disposable guest. No PassengerCount APK or account.
           suite_url='https://dl.google.com/dl/android/cts/android-cts-15_r10-linux_x86-x86.zip'
           printf '%s\n' "$suite_url" > "$out/cts-source.txt"
-          df -h "$work"
-          curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 720 --max-filesize 5500000000 --output "$work/cts.zip" "$suite_url"
-          (cd "$work" && sha256sum cts.zip) > "$out/cts-archive-sha256.txt"
-          unzip -q "$work/cts.zip" -d "$work"
-          rm "$work/cts.zip"
+          timeout 480 python3 verification/api35/cts_range_zip.py "$suite_url" "$work" "$out/cts-selected-archive-members.json"
           launcher="$work/android-cts/tools/cts-tradefed"
           chmod u+x "$launcher"
           java -version > "$out/java-version.txt" 2>&1
