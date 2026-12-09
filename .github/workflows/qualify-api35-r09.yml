@@ -153,11 +153,18 @@ jobs:
                       for test in case.findall('Test'):
                           if test.get('name') == 'testFgsSticky1':
                               exact.append(dict(module=m.attrib, cls=case.get('name'), test=test.attrib))
-          unique_pass = (sys.argv[3] == '0' and len(exact) == 1 and exact[0]['test'].get('result') == 'pass'
-                         and exact[0]['module'].get('done') == 'true'
-                         and all(exact[0]['test'].get(key, 'false') not in ('true', '1') for key in ('skipped','assumptionFailure')))
+          installed = [row for row in exact if row['module'].get('name') == 'CtsAppTestCases']
+          instant = [row for row in exact if row['module'].get('name') == 'CtsAppTestCases[instant]']
+          unexpected = [row for row in exact if row not in installed and row not in instant]
+          def completed_pass(row):
+              return (row['test'].get('result') == 'pass' and row['module'].get('done') == 'true'
+                      and all(row['test'].get(key, 'false') not in ('true', '1')
+                              for key in ('skipped', 'assumptionFailure')))
+          unique_pass = (sys.argv[3] == '0' and len(installed) == 1 and completed_pass(installed[0])
+                         and not unexpected and len(instant) <= 1 and all(map(completed_pass, instant)))
           result = dict(scope='official sticky foreground restart control; not PassengerCount or CTS certification',
-                        result='exact-test-passed' if unique_pass else 'not-qualified', exact=exact)
+                        result='exact-test-passed' if unique_pass else 'not-qualified',
+                        installed=installed, instant=instant, unexpected=unexpected, exact=exact)
           (out / 'cts-exact-result.json').write_text(json.dumps(result, indent=2)+'\n')
           print(json.dumps(result))
           if not unique_pass:
