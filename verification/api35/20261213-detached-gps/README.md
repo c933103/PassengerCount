@@ -48,3 +48,11 @@ It runs only the separate observation on that ref, preserves raw evidence and
 does not upload the diagnostic APK to the regular validation artifact. Normal
 PR and default-branch semantics stay intact. The instrumented APK cannot be
 fed into the normal acceptance script by accidentally clearing the probe flag.
+
+The first hosted run reached stock API 35 bootstrap and helper warm-up, then ADB
+went offline before the target survey began. Diagnostic-only logcat snapshots
+now select all six tags the observers consume; the independent full stream is
+retained and the native command status must still be successful. This reduces
+capture volume but does not establish that logging caused the outage or that a
+new run will recover the app. The regular acceptance still uses unfiltered
+snapshots, and neither signals nor test timeouts changed.

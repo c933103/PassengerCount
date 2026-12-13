@@ -11,6 +11,18 @@ race_capture() {
   cat "$output.stderr" >&2
   return 2
 }
+race_capture_logcat() {
+  local path=$1
+  if [[ "${PASSENGER_DETACHED_GPS_PROBE:-0}" == 1 ]]; then
+    # The separate probe lost ADB while pulling a multi-MiB warmup snapshot.
+    # Preserve every tag used by its observers; avoid unrelated boot traffic
+    # in each snapshot. The live unfiltered capture remains independently saved.
+    race_capture "$path" logcat -d -v threadtime ActivityManager:V AppOps:V PassengerTrack:V \
+      PassengerJournalTest:V PassengerRaceTrigger:V PassengerGpsProbe:V '*:S'
+  else
+    race_capture "$path" logcat -d -v threadtime
+  fi
+}
 race_capture_services() {
   local output=$1
   if [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 ]]; then
@@ -172,7 +184,7 @@ restart_race() {
   if grep -Eq 'Error|Exception|Permission Denial' "$OUT/race-warm.txt"; then return 2; fi
   local warm_deadline=$((SECONDS+10)) warmed=false
   while ((SECONDS<warm_deadline)); do
-    race_capture "$OUT/race-warm-logcat.txt" logcat -d -v threadtime
+    race_capture_logcat "$OUT/race-warm-logcat.txt"
     if grep -q 'PassengerRaceTrigger: RACE_WARM_READY pid=' "$OUT/race-warm-logcat.txt"; then warmed=true; break; fi
     sleep 0.05
   done
@@ -195,7 +207,7 @@ restart_race() {
   # Trigger on actual restart scheduling after this death, not a timer guessed
   # from instrumentation duration. No stopForeground/policy toggle on the target.
   while ((SECONDS<deadline)); do
-    race_capture "$OUT/race-scheduling-logcat.txt" logcat -d -v threadtime
+    race_capture_logcat "$OUT/race-scheduling-logcat.txt"
     if awk -v pid="$oldpid" -v process="$process" -v kind="$kind" '
       index($0,"PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-" kind " pid=" pid) { marker=1 }
       marker && index($0,"ActivityManager: Process " process " (pid " pid ") has died:") { death=1 }
@@ -267,7 +279,7 @@ restart_race() {
     # A later partial capture must never overwrite the inputs of the last
     # complete classification. Keep every attempt, including failed raw output.
     observation="$(mktemp -d "$OUT/race-observation.XXXXXX")" || return 2
-    race_capture "$observation/logcat.txt" logcat -d -v threadtime || return 2
+    race_capture_logcat "$observation/logcat.txt" || return 2
     if [[ "$independent" == 1 && "$first_observation" == true ]]; then
       if [[ "$control" == 1 ]]; then
         local alignment_code
@@ -334,7 +346,7 @@ restart_race() {
     # shell process state are read. Never call the target to ask if it recovered.
     local deadline_gps=$((SECONDS+22)) ui_status=0
     while ((SECONDS<deadline_gps)); do
-      race_capture "$OUT/detached-gps-logcat.txt" logcat -d -v threadtime || return 2
+      race_capture_logcat "$OUT/detached-gps-logcat.txt" || return 2
       if python3 "$ROOT/verification/api35/20261213-detached-gps/probe.py" verify \
         "$OUT/race-result.json" "$OUT/detached-gps-logcat.txt" > "$OUT/detached-gps.tmp"; then
         if adb shell pidof "$PACKAGE" > "$OUT/detached-gps-ui.txt" 2> "$OUT/detached-gps-ui.stderr"; then

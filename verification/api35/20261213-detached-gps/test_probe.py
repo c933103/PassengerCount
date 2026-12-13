@@ -1,5 +1,6 @@
 import os
 import tempfile
+import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -34,6 +35,29 @@ class ProbeTest(unittest.TestCase):
                       "ActivityManager: Process app.passengercount:tracking (pid 42) has died:",
                       "ActivityManager: Start proc 46:app.passengercount:tracking/u0a2 for service"):
             self.assertIsNone(probe.inspect(PROOF, [DEATH, START, GPS, extra]))
+    def test_snapshot_keeps_observer_tags_and_native_failure(self):
+        script = Path(__file__).resolve().parents[3] / "scripts/android-restart-race.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = str(Path(tmp) / "capture")
+            def run(flag, rc):
+                return subprocess.run(
+                    ["bash","-c",
+                     'source "$1"; adb(){ printf "%s\n" "$@"; return "$ADB_FIXTURE_RC"; }; '
+                     'race_capture_logcat "$2"',
+                     "--",str(script),out], text=True, capture_output=True, check=False,
+                    env=dict(os.environ,PASSENGER_DETACHED_GPS_PROBE=flag,ADB_FIXTURE_RC=str(rc)))
+            plain = run("0",0)
+            self.assertEqual(plain.returncode,0,plain.stderr)
+            self.assertEqual(Path(out).read_text().splitlines(), ["logcat","-d","-v","threadtime"])
+            scoped = run("1",0)
+            self.assertEqual(scoped.returncode,0,scoped.stderr)
+            self.assertEqual(Path(out).read_text().splitlines(), [
+                "logcat","-d","-v","threadtime","ActivityManager:V","AppOps:V","PassengerTrack:V",
+                "PassengerJournalTest:V","PassengerRaceTrigger:V","PassengerGpsProbe:V","*:S"])
+            failed = run("1",255)
+            self.assertEqual(failed.returncode,2)
+            self.assertEqual(Path(out+".exit-code.txt").read_text().strip(),"255")
+
     def test_release_source_untouched_and_instrument_only_after_sync(self):
         src = Path(__file__).resolve().parents[3] / "android/src/app/passengercount/TrackService.java"
         before = src.read_bytes()
