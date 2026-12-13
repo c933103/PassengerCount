@@ -96,7 +96,21 @@ jobs:
           PASSENGER_RESTART_RACE: '1'
           PASSENGER_RESTART_RACE_ONLY: '1'
           PASSENGER_RESTART_NO_TRIGGER: '1'
-        run: bash scripts/test-android-installed.sh
+        run: |
+          set -euo pipefail
+          control=android/build/detached-gps-evidence/no-trigger-control
+          mkdir -p "$control"
+          # A second owned emulator needs its own existing runner ACL preflight.
+          # Keep the preflight result in this leg's artifact, even on failure.
+          preflight=0
+          bash scripts/ensure-android-kvm.sh diagnostic || preflight=$?
+          cp android/build/restart-race-evidence/kvm-access.txt "$control/kvm-access.txt"
+          printf '%s\n' "$preflight" > "$control/kvm-preflight-exit-code.txt"
+          if [[ "$preflight" != 0 ]]; then
+            printf '%s\n' "$preflight" > "$control/exit-code.txt"
+            exit "$preflight"
+          fi
+          bash scripts/test-android-installed.sh
       - name: Retain detached GPS evidence (not an APK)
         uses: actions/upload-artifact@v4
         if: ${{ always() && github.ref == 'refs/heads/verification/api35-detached-gps-20261213' }}
