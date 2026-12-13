@@ -49,6 +49,33 @@ class ProbeTest(unittest.TestCase):
                        dict(pairProvenance={}), dict(comparisonTiming={}), dict(unexpectedTrigger=0)):
             self.assertIsNone(probe.inspect(dict(control, **broken), lines, control=True))
 
+    def test_late_helper_requires_a_newer_sample_and_the_same_detached_pid(self):
+        before = dict(outcome="fresh-synthetic-gps-synced-before-reattach",
+                      newPid="42", stickyElapsedNs=100, gpsElapsedNs=200)
+        enter = "PassengerRaceTrigger: RACE_TRIGGER_ENTER pid=55 uid=10210"
+        helper = "12-13 06:12:35.145    55    55 I PassengerRaceTrigger: RACE_TRIGGER_FOREGROUND pid=55 uid=10210 elapsed_ns=230"
+        new = GPS.replace("gps_ns=200", "gps_ns=270")
+        self.assertEqual(probe.inspect_late(before, [GPS, enter, helper, new]), {
+            "outcome":"fresh-synthetic-gps-after-late-helper", "newPid":"42",
+            "stickyElapsedNs":100, "firstGpsElapsedNs":200, "helperPid":"55",
+            "helperElapsedNs":230, "gpsElapsedNs":270})
+        for lines in ([enter, GPS, helper, new], [GPS, enter, new, helper],
+                      [GPS, enter, helper, GPS], [GPS, enter, helper, new.replace("42    42", "43    43")],
+                      [GPS, enter, helper, new.replace("gps_ns=270","gps_ns=230")],
+                      [GPS, enter, helper, new.replace("sticky_ns=100", "sticky_ns=110")],
+                      [GPS, enter, helper, helper, new], [GPS, enter, helper.replace("pid=55","pid=42"), new],
+                      [GPS, "ActivityManager: Start proc 99:app.passengercount/u0a2 for activity", enter, helper, new],
+                      [GPS, enter, helper, "ActivityManager: Process app.passengercount:tracking (pid 42) has died:", new]):
+            self.assertIsNone(probe.inspect_late(before, lines), lines)
+        self.assertIsNone(probe.inspect_late(dict(before,outcome="automatic-restart-denied"), [GPS, enter, helper, new]))
+
+    def test_original_idle_observation_is_saved_before_optional_late_action(self):
+        text = (Path(__file__).resolve().parents[3] / "scripts/android-restart-race.sh").read_text()
+        tail = text.split('mv "$OUT/detached-gps.tmp"',1)[1]
+        self.assertLess(tail.index('> "$OUT/race-result.txt"'),tail.index('race_late_helper "$component"'))
+        self.assertIn('|| late_code=$?',tail)
+        self.assertLess(tail.index('detached-late-helper-exit-code.txt'),tail.index('return 0'))
+
     def test_snapshot_keeps_observer_tags_and_native_failure(self):
         script = Path(__file__).resolve().parents[3] / "scripts/android-restart-race.sh"
         with tempfile.TemporaryDirectory() as tmp:

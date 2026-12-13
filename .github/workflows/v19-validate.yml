@@ -97,6 +97,7 @@ jobs:
           PASSENGER_RESTART_RACE: '1'
           PASSENGER_RESTART_RACE_ONLY: '1'
           PASSENGER_RESTART_NO_TRIGGER: '1'
+          PASSENGER_DETACHED_LATE_HELPER: '1'
         run: |
           set -euo pipefail
           control=android/build/detached-gps-evidence/no-trigger-control

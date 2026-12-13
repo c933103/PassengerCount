@@ -25,7 +25,7 @@ bash scripts/test-android-installed.sh
 As in ordinary CI, the SDK, temporary run folder, hardware acceleration and
 validation keystore must be present. The build generates a source overlay
 under android/build only. It emits no coordinates or session token, and logs
-at most one sample for the fixed synthetic race survey after a successful
+at most 12 samples for the fixed synthetic race survey after a successful
 null-intent restart, a newer GPS-provider measurement in Android's elapsed
 time, and a real journal `sync()` and stream close. It uses the same
 TrackService journal path; no helper accesses the app sandbox or restores the
@@ -67,3 +67,15 @@ independent exits and raw inputs in `no-trigger-control/`. This leg never reatta
 to the target. Its GPS receipt additionally requires no trigger in the logs and a
 fresh synthetic fix written and synced by the replacement PID. The paired step
 does not turn the original failure into a pass or establish device-time equivalence.
+
+### Optional late-helper observation after the control succeeds
+The evidence branch freezes the original idle result, including the first durably
+synced GPS point. Then it starts the same fixture UID as in the interleaved leg,
+but only after the replacement tracker is already running and recording. The
+helper logs a device-elapsed timestamp after startForeground returns. Verification
+requires a later fresh sample synced by the same process/generation, without any
+UI/app test reattachment, intervening death or newer tracker. Missing clock, PID
+or journal evidence is unverified. Raw log, hashes and the separate native exit
+are saved under the idle trial. Nothing about this optional extension can turn
+the original interleaved denial into acceptance. Elapsed timestamps establish
+qualifying sample order only, not the internal Android policy caller.

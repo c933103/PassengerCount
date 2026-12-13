@@ -36,6 +36,33 @@ race_capture_services() {
     race_capture "$output" shell dumpsys activity services "$PACKAGE"
   fi
 }
+# Only on the isolated GPS-control arm, after the no-trigger result and a
+# fresh synchronized point are already immutable, do a late helper transition.
+# The optional observation cannot alter that earlier result or the denial gate.
+race_late_helper() {
+  local component=$1 late="$OUT/late-helper" deadline late_ui pid
+  mkdir "$late" || return 2
+  race_capture "$late/start.txt" shell am start-foreground-service -n "$component" \
+    -a app.passengercount.tests.TRIGGER || return 2
+  grep -Eq 'Error|Exception|Permission Denial' "$late/start.txt" && return 2
+  deadline=$((SECONDS+12))
+  while ((SECONDS<deadline)); do
+    race_capture_logcat "$late/logcat.txt" || return 2
+    if python3 "$ROOT/verification/api35/20261213-detached-gps/probe.py" verify-late \
+        "$OUT/detached-gps-observation.json" "$late/logcat.txt" > "$late/observation.tmp"; then
+      if adb shell pidof "$PACKAGE" > "$late/ui.txt" 2> "$late/ui.stderr"; then late_ui=0; else late_ui=$?; fi
+      printf '%s\n' "$late_ui" > "$late/ui.exit-code.txt" || return 2
+      [[ "$late_ui" == 1 && ! -s "$late/ui.txt" && ! -s "$late/ui.stderr" ]] || return 2
+      race_capture "$late/tracker.txt" shell pidof "$TRACK_PROCESS" || return 2
+      pid="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["newPid"])' "$late/observation.tmp")" || return 2
+      [[ "$(tr -d '\r\n' < "$late/tracker.txt")" == "$pid" ]] || return 2
+      mv "$late/observation.tmp" "$late/observation.json" || return 2
+      return 0
+    fi
+    sleep 0.4
+  done
+  return 2
+}
 # Host-only timing for the independent pair. No ADB call, wall-clock arithmetic,
 # inferred timing equality, or timing dependency is added to the original gate.
 race_host_timing() {
@@ -357,6 +384,11 @@ restart_race() {
         [[ "$ui_status" == 1 && ! -s "$OUT/detached-gps-ui.txt" && ! -s "$OUT/detached-gps-ui.stderr" ]] || return 2
         mv "$OUT/detached-gps.tmp" "$OUT/detached-gps-observation.json" || return 2
         printf '%s\n' 'DIAGNOSTIC ONLY: fresh synthetic GPS observed after sync, before any target reattachment' > "$OUT/race-result.txt" || return 2
+        if [[ "$control" == 1 && "${PASSENGER_DETACHED_LATE_HELPER:-0}" == 1 ]]; then
+          local late_code=0
+          race_late_helper "$component" || late_code=$?
+          printf '%s\n' "$late_code" > "$OUT/detached-late-helper-exit-code.txt" || return 2
+        fi
         return 0
       fi
       sleep 0.5

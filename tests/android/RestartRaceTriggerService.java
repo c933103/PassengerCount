@@ -39,7 +39,8 @@ public final class RestartRaceTriggerService extends Service {
             Log.i(TAG, "RACE_WARM_READY pid=" + Process.myPid() + " uid=" + Process.myUid());
             return START_NOT_STICKY;
         }
-        Log.i(TAG, "RACE_TRIGGER_FOREGROUND pid=" + Process.myPid() + " uid=" + Process.myUid());
+        Log.i(TAG, "RACE_TRIGGER_FOREGROUND pid=" + Process.myPid() + " uid=" + Process.myUid()
+            + " elapsed_ns=" + android.os.SystemClock.elapsedRealtimeNanos());
         // Enough time for the shared foreground-app update; no sticky helper.
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             stopForeground(STOP_FOREGROUND_REMOVE);
