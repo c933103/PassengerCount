@@ -1,0 +1,305 @@
+{
+  "oldTriggered": {
+    "oldPid": "3131",
+    "newPid": "3860",
+    "outcome": "automatic-restart-denied",
+    "foreground": false,
+    "result": {
+      "path": "race-result.json",
+      "sha256": "e873796511f567b9231b7433d0831689e6a9c9ae5c1ffb59a2fffa2088386525",
+      "bytes": 812
+    },
+    "firstSelectedLog": {
+      "path": "race-observation.EElv4h/logcat.txt",
+      "sha256": "9d65252ae53be8fb06a0186e5b6c7e058223b98ac3da0b71b38415208f89f49f",
+      "bytes": 6664832
+    },
+    "log": {
+      "path": "logcat-final.txt",
+      "sha256": "6390d90b38e68b2e424b0eec22967132eda748074edaffac415aa536e379bd75",
+      "bytes": 6671483
+    },
+    "pre": {
+      "receipt": {
+        "path": "race-before-services.txt",
+        "sha256": "dae0564267a15f774352fa5ad522088fb6e026cde2e115bae00b39e3692b8d10",
+        "bytes": 312752
+      },
+      "state": {
+        "token": "c44a268",
+        "pid": 3131,
+        "foreground": true,
+        "foregroundId": 19,
+        "foregroundType": "0x00000008",
+        "startRequested": true,
+        "lastStartId": 1,
+        "allow": {
+          "mAllowWiu_noBinding": "PROC_STATE_TOP",
+          "mAllowWiu_inBindService": "DENIED",
+          "mAllowWiu_byBindings": "DENIED",
+          "mAllowStart_noBinding": "PROC_STATE_TOP",
+          "mAllowStart_inBindService": "DENIED",
+          "mAllowStart_byBindings": "DENIED"
+        }
+      }
+    },
+    "after": {
+      "receipt": {
+        "path": "race-observation.EElv4h/services.txt",
+        "sha256": "7f1cd400fa3f6ba675b125feb1c0cccf7e71c5613fe0911fb17b7f798057995a",
+        "bytes": 321019
+      },
+      "state": null
+    },
+    "scheduleToStartMs": 2265,
+    "pressureRescheduleValuesMs": [
+      19798,
+      7771,
+      0
+    ],
+    "startsAppOpsWarningBeforeReplacement": true
+  },
+  "oldControl": {
+    "oldPid": "3049",
+    "newPid": "3871",
+    "outcome": "foreground-observed-no-trigger",
+    "foreground": true,
+    "result": {
+      "path": "no-trigger-control/race-result.json",
+      "sha256": "866261ef28fc13d21340a8f0f93003e1989458dc81ab8f178c6ffd254bb5f7fc",
+      "bytes": 5770
+    },
+    "firstSelectedLog": {
+      "path": "no-trigger-control/race-observation.KJvngs/logcat.txt",
+      "sha256": "7e16d940a458742aaade72803890873cdf3adaa04a05edb1e6c20e5fedd51c2b",
+      "bytes": 6750152
+    },
+    "log": {
+      "path": "no-trigger-control/logcat-final.txt",
+      "sha256": "6bf8375e47cebc0118a987365c7f3780ccd18f7044f3e7bb305a32d6cfd42e09",
+      "bytes": 6781327
+    },
+    "pre": {
+      "receipt": {
+        "path": "no-trigger-control/race-before-services.txt",
+        "sha256": "ed1d158e51dcc5f38a596bf47141ad17edbfbe002fe7f3d3033ca61ee4d22c43",
+        "bytes": 327225
+      },
+      "state": {
+        "token": "620156e",
+        "pid": 3049,
+        "foreground": true,
+        "foregroundId": 19,
+        "foregroundType": "0x00000008",
+        "startRequested": true,
+        "lastStartId": 1,
+        "allow": {
+          "mAllowWiu_noBinding": "PROC_STATE_TOP",
+          "mAllowWiu_inBindService": "DENIED",
+          "mAllowWiu_byBindings": "DENIED",
+          "mAllowStart_noBinding": "PROC_STATE_TOP",
+          "mAllowStart_inBindService": "DENIED",
+          "mAllowStart_byBindings": "DENIED"
+        }
+      }
+    },
+    "after": {
+      "receipt": {
+        "path": "no-trigger-control/race-observation.KJvngs/services.txt",
+        "sha256": "e60ca6846b7775372a921e1f2f47d0e203cf394fc0b22a3150602fc1683b7fb0",
+        "bytes": 338187
+      },
+      "state": {
+        "token": "620156e",
+        "pid": 3871,
+        "foreground": true,
+        "foregroundId": 19,
+        "foregroundType": "0x00000008",
+        "startRequested": true,
+        "lastStartId": 2,
+        "allow": {
+          "mAllowWiu_noBinding": "PROC_STATE_TOP",
+          "mAllowWiu_inBindService": "DENIED",
+          "mAllowWiu_byBindings": "DENIED",
+          "mAllowStart_noBinding": "PROC_STATE_TOP",
+          "mAllowStart_inBindService": "DENIED",
+          "mAllowStart_byBindings": "DENIED"
+        }
+      }
+    },
+    "scheduleToStartMs": 1036,
+    "pressureRescheduleValuesMs": [
+      363
+    ],
+    "startsAppOpsWarningBeforeReplacement": false
+  },
+  "newTriggered": {
+    "oldPid": "3153",
+    "newPid": "3990",
+    "outcome": "automatic-restart-denied",
+    "foreground": false,
+    "result": {
+      "path": "race-result.json",
+      "sha256": "b1f3f6bdc3c99f368e3d973d5ebc4d928e68dc4eb25315751ca7e8edee485821",
+      "bytes": 793
+    },
+    "firstSelectedLog": {
+      "path": "race-observation.UTccw2/logcat.txt",
+      "sha256": "6ac4d83595cc7b1717b3ebcae0e6d53d769d71f420396b4561666ab1ffdc5947",
+      "bytes": 80007
+    },
+    "log": {
+      "path": "logcat-final.txt",
+      "sha256": "1b0e07076166b3a1b779e44ffc6cf7701c7ab97e906d694cfa7326825d67c139",
+      "bytes": 7162906
+    },
+    "pre": {
+      "receipt": {
+        "path": "race-before-services.txt",
+        "sha256": "e07c6f67d4ac764580c99aaff0151f5a6cd0bc10d2180c77ca976a7221bbf9f9",
+        "bytes": 342796
+      },
+      "state": {
+        "token": "31f7ed0",
+        "pid": 3153,
+        "foreground": true,
+        "foregroundId": 19,
+        "foregroundType": "0x00000008",
+        "startRequested": true,
+        "lastStartId": 1,
+        "allow": {
+          "mAllowWiu_noBinding": "PROC_STATE_TOP",
+          "mAllowWiu_inBindService": "DENIED",
+          "mAllowWiu_byBindings": "DENIED",
+          "mAllowStart_noBinding": "PROC_STATE_TOP",
+          "mAllowStart_inBindService": "DENIED",
+          "mAllowStart_byBindings": "DENIED"
+        }
+      }
+    },
+    "after": {
+      "receipt": {
+        "path": "race-observation.UTccw2/services.txt",
+        "sha256": "cdc742f68b3bdf21c18e0bef9aced3088b41bd02c793d968874ab6d62aaa9775",
+        "bytes": 360460
+      },
+      "state": null
+    },
+    "scheduleToStartMs": 1020,
+    "pressureRescheduleValuesMs": [
+      598
+    ],
+    "startsAppOpsWarningBeforeReplacement": true
+  },
+  "newControl": {
+    "oldPid": "2852",
+    "newPid": "3975",
+    "outcome": "automatic-restart-denied",
+    "foreground": false,
+    "result": {
+      "path": "no-trigger-control/race-result.json",
+      "sha256": "d0109e2811eeb63481c5d86bd74a36299705286612c04e4a799279e3876f448a",
+      "bytes": 8446
+    },
+    "firstSelectedLog": {
+      "path": "no-trigger-control/race-observation.s50hFw/logcat.txt",
+      "sha256": "27b671b32c4cf751be64a99bb648a2937c0eb8c598a91b6cdb39a9e7b299fbc1",
+      "bytes": 72585
+    },
+    "log": {
+      "path": "no-trigger-control/logcat-final.txt",
+      "sha256": "c16a3ceb2225d86d9e00d681d4a14d5e00ac2b262f836e82117c07ac8a70b2c4",
+      "bytes": 7608125
+    },
+    "pre": {
+      "receipt": {
+        "path": "no-trigger-control/race-before-services.txt",
+        "sha256": "0183c5a6370b07a8be1d79cbfa527b610ad87a489be8bf22baf0778f8b5f55a0",
+        "bytes": 325623
+      },
+      "state": {
+        "token": "9948112",
+        "pid": 2852,
+        "foreground": true,
+        "foregroundId": 19,
+        "foregroundType": "0x00000008",
+        "startRequested": true,
+        "lastStartId": 1,
+        "allow": {
+          "mAllowWiu_noBinding": "PROC_STATE_TOP",
+          "mAllowWiu_inBindService": "DENIED",
+          "mAllowWiu_byBindings": "DENIED",
+          "mAllowStart_noBinding": "PROC_STATE_TOP",
+          "mAllowStart_inBindService": "DENIED",
+          "mAllowStart_byBindings": "DENIED"
+        }
+      }
+    },
+    "after": {
+      "receipt": {
+        "path": "no-trigger-control/race-observation.s50hFw/services.txt",
+        "sha256": "3c3652fbd779762a74b35bb93346fc0f559b19d5d3c5ee54de0b1ef3457e5089",
+        "bytes": 347546
+      },
+      "state": null
+    },
+    "scheduleToStartMs": 1767,
+    "pressureRescheduleValuesMs": [
+      0
+    ],
+    "startsAppOpsWarningBeforeReplacement": true
+  },
+  "newControlBeforeReplacement": {
+    "receipt": {
+      "path": "no-trigger-control/race-observation.M9DCHE/services.txt",
+      "sha256": "ea020e6b4820f6702b2a403d71a647c86aced020032c9ec0327fee6b43bce199",
+      "bytes": 366240
+    },
+    "state": {
+      "token": "9948112",
+      "pid": null,
+      "foreground": false,
+      "foregroundId": 19,
+      "foregroundType": "0x00000000",
+      "startRequested": true,
+      "lastStartId": 1,
+      "allow": {
+        "mAllowWiu_noBinding": "DENIED",
+        "mAllowWiu_inBindService": "DENIED",
+        "mAllowWiu_byBindings": "DENIED",
+        "mAllowStart_noBinding": "DENIED",
+        "mAllowStart_inBindService": "DENIED",
+        "mAllowStart_byBindings": "DENIED"
+      }
+    }
+  },
+  "newControlFirstAttached": {
+    "receipt": {
+      "path": "no-trigger-control/race-observation.YAeJRy/services.txt",
+      "sha256": "ba833cd0cb66922e6e9bba6fd6fd9bfb8cc95df3c683412905fbfbef0722c6b9",
+      "bytes": 356315
+    },
+    "state": {
+      "token": "9948112",
+      "pid": 3975,
+      "foreground": false,
+      "foregroundId": 19,
+      "foregroundType": "0x00000000",
+      "startRequested": true,
+      "lastStartId": 2,
+      "allow": {
+        "mAllowWiu_noBinding": "DENIED",
+        "mAllowWiu_inBindService": "DENIED",
+        "mAllowWiu_byBindings": "DENIED",
+        "mAllowStart_noBinding": "DENIED",
+        "mAllowStart_inBindService": "DENIED",
+        "mAllowStart_byBindings": "DENIED"
+      }
+    }
+  },
+  "newControlBeforeReplacementLog": {
+    "path": "no-trigger-control/race-observation.M9DCHE/logcat.txt",
+    "sha256": "c219caf92ca340a8a0d7da6fa369e48536e80a74ab8d4b3234540f96d07ddeb6",
+    "bytes": 68568
+  }
+}
