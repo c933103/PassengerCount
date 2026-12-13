@@ -229,7 +229,13 @@ test('split-process helper still fails on an observed target denial',()=>{
 test('process-split harness keeps independent all-process absence gate after service-only race',()=>{
   const installed=fs.readFileSync(new URL('../scripts/test-android-installed.sh',import.meta.url),'utf8');
   assert.match(installed,/OUT="\$original_out\/service-only-race"/);
-  assert.ok(installed.indexOf('restart_race split')<installed.lastIndexOf('restart_race\nfi'));
+  assert.match(installed,/^  restart_race split\n  OUT=\$original_out\n  restart_race\n  printf 'PASS:/m);
+  const replay=spawnSync('python3',[
+    fileURLToPath(new URL('./test-installed-result-boundary.py',import.meta.url)),
+    fileURLToPath(new URL('../scripts/test-android-installed.sh',import.meta.url)),
+  ],{encoding:'utf8',timeout:30000});
+  assert.equal(replay.status,0,replay.stdout+replay.stderr);
+  assert.equal(replay.stdout.split('\n').filter(line=>line.startsWith('PASS ')).length,7);
   assert.match(shell,/RACE_UI_SURVIVAL_UNVERIFIED/);
   assert.match(shell,/RACE_ALL_PROCESS_ABSENCE_UNVERIFIED/);
   const instrument=fs.readFileSync(new URL('./android/JournalLifecycleInstrumentation.java',import.meta.url),'utf8');
