@@ -17,7 +17,17 @@ done
 cp -R "$ROOT/vendor" "$ROOT/data" "$BUILD/assets/www/"
 "$TOOLS/aapt2" compile --dir "$ROOT/android/res" -o "$BUILD/resources.zip"
 "$TOOLS/aapt2" link -o "$BUILD/base.apk" -I "$PLATFORM" --manifest "$ROOT/android/AndroidManifest.xml" -A "$BUILD/assets" "$BUILD/resources.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM:$TOOLS/core-lambda-stubs.jar" -d "$BUILD/classes" "$ROOT/android/src/app/passengercount/"*.java
+sources=("$ROOT/android/src/app/passengercount/"*.java)
+# The regular validation and release builds compile the unchanged source.
+if [[ "${PASSENGER_DETACHED_GPS_PROBE:-0}" == 1 ]]; then
+    probe="$BUILD/TrackService.java"
+    python3 "$ROOT/verification/api35/20261213-detached-gps/probe.py" instrument "$ROOT/android/src/app/passengercount/TrackService.java" "$probe"
+    for i in "${!sources[@]}"; do
+        [[ "${sources[i]}" != */TrackService.java ]] || sources[i]="$probe"
+    done
+    sha256sum "$probe" > "$BUILD/detached-gps-probe-source.sha256"
+fi
+javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM:$TOOLS/core-lambda-stubs.jar" -d "$BUILD/classes" "${sources[@]}"
 find "$BUILD/classes" -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --lib "$PLATFORM" --min-api 26 --output "$BUILD/dex"
 cp "$BUILD/base.apk" "$BUILD/unsigned.apk"
 (cd "$BUILD/dex" && zip -q "$BUILD/unsigned.apk" classes.dex)

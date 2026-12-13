@@ -1,7 +1,7 @@
 name: Validate Android v1.11
 on:
   push:
-    branches: [feat/android-app, main, fix/native-track-replay, fix/reference-upload-export-bundle]
+    branches: [feat/android-app, main, fix/native-track-replay, fix/reference-upload-export-bundle, verification/api35-detached-gps-20261213]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Check detached GPS observation on host
+        run: python3 verification/api35/20261213-detached-gps/test_probe.py
       - run: npm run test:native
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
@@ -30,6 +32,9 @@ jobs:
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/passengercount-validation.jks" -storepass validation123 -keypass validation123 -alias passengercount -keyalg RSA -keysize 2048 -validity 30 -dname "CN=PassengerCount validation"
       - name: Build Android APK
         env:
+          PASSENGER_DETACHED_GPS_PROBE: ${{ (github.ref == 'refs/heads/verification/api35-detached-gps-20261213') && '1' || '0' }}
+          PASSENGER_RESTART_RACE: ${{ (github.ref == 'refs/heads/verification/api35-detached-gps-20261213') && '1' || '0' }}
+          PASSENGER_RESTART_RACE_ONLY: ${{ (github.ref == 'refs/heads/verification/api35-detached-gps-20261213') && '1' || '0' }}
           SIGNING_KEYSTORE: ${{ runner.temp }}/passengercount-validation.jks
           SIGNING_STORE_PASSWORD: validation123
           SIGNING_KEY_PASSWORD: validation123
@@ -68,11 +73,28 @@ jobs:
             echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'
           } 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt
       - name: Validate installed journal lifecycle on API35
+        if: ${{ github.ref != 'refs/heads/verification/api35-detached-gps-20261213' }}
         id: installed
         timeout-minutes: 12
         env:
           PASSENGER_RESTART_RACE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.restart_race) || startsWith(github.head_ref, 'probe/api35-sticky-restart/')) && '1' || '0' }}
         run: bash scripts/test-android-installed.sh
+      - name: Observe detached GPS on stock API35 with a validation-only APK
+        if: ${{ github.ref == 'refs/heads/verification/api35-detached-gps-20261213' }}
+        timeout-minutes: 8
+        env:
+          PASSENGER_DETACHED_GPS_PROBE: '1'
+          PASSENGER_RESTART_RACE: '1'
+          PASSENGER_RESTART_RACE_ONLY: '1'
+          PASSENGER_RESTART_NO_TRIGGER: '0'
+        run: bash scripts/test-android-installed.sh
+      - name: Retain detached GPS evidence (not an APK)
+        uses: actions/upload-artifact@v4
+        if: ${{ always() && github.ref == 'refs/heads/verification/api35-detached-gps-20261213' }}
+        with:
+          name: PassengerCount-API35-detached-gps-${{ github.sha }}
+          path: android/build/detached-gps-evidence
+          if-no-files-found: warn
       # Keep the failed original step binding. A second fresh emulator may
       # still collect the opt-in controlled race without retrying that gate.
       - name: Diagnostic only - probe after original failure
@@ -90,18 +112,20 @@ jobs:
           path: android/build/restart-race-evidence
           if-no-files-found: warn
       - name: Preserve installed lifecycle evidence
-        if: always()
+        if: ${{ always() && github.ref != 'refs/heads/verification/api35-detached-gps-20261213' }}
         uses: actions/upload-artifact@v4
         with:
           name: PassengerCount-API35-lifecycle-${{ github.sha }}
           path: android/build/lifecycle-evidence
           if-no-files-found: warn
       - name: Include signing utility for local production re-sign
+        if: ${{ github.ref != 'refs/heads/verification/api35-detached-gps-20261213' }}
         run: |
           mkdir -p android/build/signing-tools/lib
           cp "$ANDROID_HOME/build-tools/35.0.0/apksigner" android/build/signing-tools/
           cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" android/build/signing-tools/lib/
       - uses: actions/upload-artifact@v4
+        if: ${{ github.ref != 'refs/heads/verification/api35-detached-gps-20261213' }}
         with:
           name: PassengerCount-1.11-validation
           path: |

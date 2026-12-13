@@ -328,6 +328,28 @@ restart_race() {
     printf 'OBSERVATION ONLY: target foreground was observed without a trigger; no reattachment, GPS/session proof or acceptance claim\n' > "$OUT/race-result.txt" || return 2
     return 0
   fi
+  if [[ "${PASSENGER_DETACHED_GPS_PROBE:-0}" == 1 ]]; then
+    [[ "$independent" == 1 && "$kind" == race && "$process" == app.passengercount:tracking ]] || return 2
+    # Freeze proof before any target test/UI reattachment; only system logs and
+    # shell process state are read. Never call the target to ask if it recovered.
+    local deadline_gps=$((SECONDS+22)) ui_status=0
+    while ((SECONDS<deadline_gps)); do
+      race_capture "$OUT/detached-gps-logcat.txt" logcat -d -v threadtime || return 2
+      if python3 "$ROOT/verification/api35/20261213-detached-gps/probe.py" verify \
+        "$OUT/race-result.json" "$OUT/detached-gps-logcat.txt" > "$OUT/detached-gps.tmp"; then
+        if adb shell pidof "$PACKAGE" > "$OUT/detached-gps-ui.txt" 2> "$OUT/detached-gps-ui.stderr"; then
+          return 2
+        else ui_status=$?; fi
+        [[ "$ui_status" == 1 && ! -s "$OUT/detached-gps-ui.txt" && ! -s "$OUT/detached-gps-ui.stderr" ]] || return 2
+        mv "$OUT/detached-gps.tmp" "$OUT/detached-gps-observation.json" || return 2
+        printf '%s\n' 'DIAGNOSTIC ONLY: fresh synthetic GPS observed after sync, before any target reattachment' > "$OUT/race-result.txt" || return 2
+        return 0
+      fi
+      sleep 0.5
+    done
+    echo 'DETACHED_GPS_UNVERIFIED: no qualifying post-sync record before reattachment' >&2
+    return 2
+  fi
   # No reattachment until shell proved the new target service was foreground
   # after the independent trigger. This next phase checks real GPS, journal and
   # session continuity; it does not prove pre-reattachment GPS delivery.

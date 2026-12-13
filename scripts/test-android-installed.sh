@@ -28,6 +28,14 @@ case "${PASSENGER_RESTART_RACE_ONLY:-0}" in
     ;;
   *) echo 'Unknown diagnostic mode'; exit 2 ;;
 esac
+if [[ "${PASSENGER_DETACHED_GPS_PROBE:-0}" == 1 ]]; then
+  [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 && "${PASSENGER_RESTART_NO_TRIGGER:-0}" == 0 \
+    && -s "$ROOT/android/build/detached-gps-probe-source.sha256" ]] || exit 2
+  OUT="$ROOT/android/build/detached-gps-evidence"
+elif [[ -e "$ROOT/android/build/detached-gps-probe-source.sha256" ]]; then
+  echo 'Refusing to run regular acceptance using the diagnostic APK' >&2
+  exit 2
+fi
 mkdir -p "$OUT"
 TEMP="$(mktemp -d "$RUNNER_TEMP/passenger-api35.XXXXXX")"
 export ANDROID_AVD_HOME="$TEMP/avds"
@@ -103,6 +111,10 @@ if [[ "${PASSENGER_RESTART_NO_TRIGGER:-0}" == 1 ]]; then
   trap 'exit 124' TERM
 fi
 git -C "$ROOT" rev-parse HEAD HEAD^{tree} > "$OUT/source.txt"
+if [[ "${PASSENGER_DETACHED_GPS_PROBE:-0}" == 1 ]]; then
+  sha256sum -c "$ROOT/android/build/detached-gps-probe-source.sha256"
+  cp "$ROOT/android/build/detached-gps-probe-source.sha256" "$OUT/detached-probe-source.sha256"
+fi
 git -C "$ROOT" ls-tree -r HEAD -- android/src android/AndroidManifest.xml app.js record-deletion.js storage.js > "$OUT/production-paths.txt"
 sha256sum "$ROOT/android/build/PassengerCount.apk" \
   "$ROOT/android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk" > "$OUT/apk-sha256.txt"
