@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {setTimeout as waitForTick} from 'node:timers/promises';
+import {performance} from 'node:perf_hooks';
 
 const source=fs.readFileSync(new URL('../scripts/test-android-installed.sh',import.meta.url),'utf8');
 const start=source.indexOf('framework_binary_capture() {');
@@ -106,13 +108,41 @@ test('exact binary capture runs only in terminal cleanup, outside all acceptance
   assert.doesNotMatch(race,/framework_binary_capture|capture-android-framework|dexdump/);
 });
 
-test('outer deadline kills TERM-resistant local collector group without changing the original denial',()=>{
+function linuxProcess(pid) {
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`,'utf8');
+    const fields = stat.slice(stat.lastIndexOf(') ')+2).split(' ');
+    return {state:fields[0], ticks:fields[19]};
+  } catch(error) {
+    if(error.code!=='ENOENT'&&error.code!=='ESRCH')throw error;
+    return null;
+  }
+}
+
+async function waitForChildDeath(read, expectedTicks, budgetMs) {
+  const deadline = performance.now()+budgetMs;
+  let found = read();
+  while (found?.ticks===expectedTicks && found.state!=='Z' && performance.now()<deadline) {
+    await waitForTick(10);
+    found = read();
+  }
+  return found?.ticks===expectedTicks ? found.state : 'gone';
+}
+
+test('exit observer tolerates delayed signal delivery but still rejects a live fixture child',async()=>{
+  const states=[{ticks:'1',state:'R'},{ticks:'1',state:'Z'}];
+  assert.equal(await waitForChildDeath(()=>states.shift(),'1',750),'Z');
+  assert.equal(await waitForChildDeath(()=>({ticks:'1',state:'R'}),'1',25),'R');
+  assert.equal(await waitForChildDeath(()=>({ticks:'2',state:'R'}),'1',750),'gone');
+});
+
+test('outer deadline kills TERM-resistant local collector group without changing the original denial',async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pc-framework-timeout-'));
-  let childPid;
+  let childPid,childTicks;
   try {
     fs.mkdirSync(path.join(dir,'scripts'));
     fs.writeFileSync(path.join(dir,'race-result.json'),'ORIGINAL DENIAL\n');
-    fs.writeFileSync(path.join(dir,'scripts/capture-android-framework.py'),`import os,signal,subprocess,sys,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nroot=sys.argv[sys.argv.index('--output-root')+1]\nchild=subprocess.Popen([sys.executable,'-c','import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(30)'])\nopen(os.path.join(root,'child-pid'),'w').write(str(child.pid))\nprint('partial output before forced termination',flush=True)\ntime.sleep(30)\n`);
+    fs.writeFileSync(path.join(dir,'scripts/capture-android-framework.py'),`import os,signal,subprocess,sys,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nroot=sys.argv[sys.argv.index('--output-root')+1]\nchild=subprocess.Popen([sys.executable,'-c','import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(30)'])\nstart_ticks=open(f'/proc/{child.pid}/stat').read().rsplit(') ',1)[1].split()[19]\nopen(os.path.join(root,'child-pid'),'w').write(f'{child.pid} {start_ticks}')\nprint('partial output before forced termination',flush=True)\ntime.sleep(30)\n`);
     const script=`set -euo pipefail
 OUT=${JSON.stringify(dir)}; ROOT=$OUT; ANDROID_HOME=/sdk; ADB=/sdk/adb; SERIAL=emulator-5556
 PACKAGE=app.passengercount; EMU_PID=999999; GPS_PID=; LOG_PID=; PLATFORM_PREFLIGHT_READY=1
@@ -134,13 +164,16 @@ exit 1
     assert.match(fs.readFileSync(path.join(attempt,'collector.stdout'),'utf8'),/partial output/);
     assert.ok(!fs.existsSync(path.join(attempt,'receipt.json')),'a forcibly killed collector did not produce a receipt');
     assert.match(fs.readFileSync(path.join(dir,'adb-commands'),'utf8'),/emu kill/);
-    childPid=Number(fs.readFileSync(path.join(attempt,'child-pid'),'utf8'));
-    let state='gone';
-    try { state=fs.readFileSync(`/proc/${childPid}/stat`,'utf8').split(') ')[1].split(' ')[0]; }
-    catch(error) { assert.equal(error.code,'ENOENT'); }
+    const owned=fs.readFileSync(path.join(attempt,'child-pid'),'utf8').trim().match(/^([1-9]\d*) (\d+)$/);
+    assert.ok(owned,'fixture must identify the actual child and its start time');
+    childPid=Number(owned[1]); childTicks=owned[2];
+    // timeout has already sent SIGKILL to the group and exited 137. A local
+    // scheduler may not have let the child complete exit at this exact tick.
+    // This observation bound does not change the collector's kill deadline.
+    const state=await waitForChildDeath(()=>linuxProcess(childPid),childTicks,750);
     assert.ok(state==='gone'||state==='Z',`owned child still running: ${state}`);
   } finally {
-    if(childPid)try {process.kill(childPid,'SIGKILL');}catch(error){if(error.code!=='ESRCH')throw error;}
+    if(childPid&&linuxProcess(childPid)?.ticks===childTicks)try {process.kill(childPid,'SIGKILL');}catch(error){if(error.code!=='ESRCH')throw error;}
     fs.rmSync(dir,{recursive:true,force:true});
   }
 });

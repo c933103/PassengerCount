@@ -80,6 +80,7 @@ jobs:
           PASSENGER_RESTART_RACE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.restart_race) || startsWith(github.head_ref, 'probe/api35-sticky-restart/')) && '1' || '0' }}
         run: bash scripts/test-android-installed.sh
       - name: Observe detached GPS on stock API35 with a validation-only APK
+        id: detached_trigger
         if: ${{ github.ref == 'refs/heads/verification/api35-detached-gps-20261213' }}
         timeout-minutes: 8
         env:
@@ -89,7 +90,7 @@ jobs:
           PASSENGER_RESTART_NO_TRIGGER: '0'
         run: bash scripts/test-android-installed.sh
       - name: Compare a fresh API35 emulator without triggering the other foreground service
-        if: ${{ !cancelled() && github.ref == 'refs/heads/verification/api35-detached-gps-20261213' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/verification/api35-detached-gps-20261213' && (steps.detached_trigger.outcome == 'success' || steps.detached_trigger.outcome == 'failure') }}
         timeout-minutes: 8
         env:
           PASSENGER_DETACHED_GPS_PROBE: '1'
