@@ -1,0 +1,25 @@
+--- a/scripts/test-android-installed.sh
++++ b/scripts/test-android-installed.sh
+@@ -416,17 +416,21 @@
+ grep -q "UI_SIGKILL_AFTER_DETACH pid=$ui_pid" "$OUT/ui-death-logcat.txt"
+ grep -Fq "ActivityManager: Process $PACKAGE (pid $ui_pid) has died:" "$OUT/ui-death-logcat.txt"
+ phase verify-ui-death attached
+-printf 'PASS: API35 installed journal/coordinator/service scenarios; no power-loss, physical-device or API26 claim\n' | tee "$OUT/result.txt"
++printf 'PASS: API35 baseline journal/coordinator/service controls only; full-absence probe not yet run\n' | tee "$OUT/baseline-result.txt"
+ 
+ 
+ # Opt-in diagnostic only, after all original controls in their original order.
+ # Failure remains aggregate failure; an unhit interleaving is explicitly unverified.
+ if [[ "${PASSENGER_RESTART_RACE:-0}" == 1 ]]; then
++  printf 'INCOMPLETE: baseline controls passed; requested restart probes have not both passed. See native exit and probe evidence.\n' > "$OUT/result.txt"
+   source "$ROOT/scripts/android-restart-race.sh"
+   original_out=$OUT
+   OUT="$original_out/service-only-race"; mkdir -p "$OUT"
+   restart_race split
+   OUT=$original_out
+   restart_race
++  printf 'PASS: baseline controls and both requested probes passed for this sample; pre-reattachment GPS persistence is not established.\n' | tee "$OUT/result.txt"
++else
++  printf 'PASS: API35 baseline controls only; full-absence probe was not requested.\n' | tee "$OUT/result.txt"
+ fi
+ 
