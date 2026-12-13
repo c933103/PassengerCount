@@ -336,7 +336,7 @@ restart_race() {
     cat "$OUT/race-result.json"
     return 2
   fi
-  if [[ "$control" == 1 ]]; then
+  if [[ "$control" == 1 && "${PASSENGER_DETACHED_GPS_PROBE:-0}" != 1 ]]; then
     printf 'OBSERVATION ONLY: target foreground was observed without a trigger; no reattachment, GPS/session proof or acceptance claim\n' > "$OUT/race-result.txt" || return 2
     return 0
   fi
@@ -347,7 +347,9 @@ restart_race() {
     local deadline_gps=$((SECONDS+22)) ui_status=0
     while ((SECONDS<deadline_gps)); do
       race_capture_logcat "$OUT/detached-gps-logcat.txt" || return 2
-      if python3 "$ROOT/verification/api35/20261213-detached-gps/probe.py" verify \
+      local mode=verify
+      [[ "$control" == 0 ]] || mode=verify-control
+      if python3 "$ROOT/verification/api35/20261213-detached-gps/probe.py" "$mode" \
         "$OUT/race-result.json" "$OUT/detached-gps-logcat.txt" > "$OUT/detached-gps.tmp"; then
         if adb shell pidof "$PACKAGE" > "$OUT/detached-gps-ui.txt" 2> "$OUT/detached-gps-ui.stderr"; then
           return 2

@@ -29,9 +29,15 @@ case "${PASSENGER_RESTART_RACE_ONLY:-0}" in
   *) echo 'Unknown diagnostic mode'; exit 2 ;;
 esac
 if [[ "${PASSENGER_DETACHED_GPS_PROBE:-0}" == 1 ]]; then
-  [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 && "${PASSENGER_RESTART_NO_TRIGGER:-0}" == 0 \
+  [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 \
     && -s "$ROOT/android/build/detached-gps-probe-source.sha256" ]] || exit 2
   OUT="$ROOT/android/build/detached-gps-evidence"
+  if [[ "${PASSENGER_RESTART_NO_TRIGGER:-0}" == 1 ]]; then
+    [[ -s "$OUT/race-trigger-slot.json" && -s "$OUT/race-first-services-timing.json" ]] || {
+      echo 'DETACHED_CONTROL_REQUIRES_TRIGGERED_TIMING'; exit 2;
+    }
+    OUT="$OUT/no-trigger-control"
+  fi
 elif [[ -e "$ROOT/android/build/detached-gps-probe-source.sha256" ]]; then
   echo 'Refusing to run regular acceptance using the diagnostic APK' >&2
   exit 2

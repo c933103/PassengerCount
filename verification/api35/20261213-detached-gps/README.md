@@ -56,3 +56,14 @@ retained and the native command status must still be successful. This reduces
 capture volume but does not establish that logging caused the outage or that a
 new run will recover the app. The regular acceptance still uses unfiltered
 snapshots, and neither signals nor test timeouts changed.
+
+### Paired no-trigger contrast
+The diagnostic branch runs a second freshly booted emulator with the same built APKs,
+image setup and warmup, replacing only the other UID's post-death foreground start
+with host idle. It uses the triggered run’s recorded command duration and first
+service snapshot target, and the existing classifier checks full target absence,
+matching source/APK/fingerprint receipts, and timing receipt hashes. It retains
+independent exits and raw inputs in `no-trigger-control/`. This leg never reattaches
+to the target. Its GPS receipt additionally requires no trigger in the logs and a
+fresh synthetic fix written and synced by the replacement PID. The paired step
+does not turn the original failure into a pass or establish device-time equivalence.

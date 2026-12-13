@@ -14,9 +14,20 @@ LOG = re.compile(
     r"SYNCED synthetic-race sticky_ns=(\d+) gps_ns=(\d+)\s*$"
 )
 
-def inspect(receipt, lines):
-    if (receipt.get("outcome") != "foreground-restored" or receipt.get("foreground") is not True
-            or receipt.get("interleaved") is not True or receipt.get("process") != PROCESS):
+def inspect(receipt, lines, control=False):
+    if receipt.get("foreground") is not True or receipt.get("process") != PROCESS:
+        return None
+    if control:
+        if (receipt.get("outcome") != "foreground-observed-no-trigger"
+                or receipt.get("interleaved") is not False
+                or receipt.get("comparisonEligible") is not True
+                or receipt.get("fullAbsenceReceiptVerified") is not True
+                or receipt.get("unexpectedTrigger") != -1
+                or receipt.get("pairProvenance", {}).get("status") != "matching-exact-receipts"
+                or receipt.get("comparisonTiming", {}).get("status") != "host-deadline-targeted-not-equivalent"
+                or any("PassengerRaceTrigger: RACE_TRIGGER_" in line for line in lines)):
+            return None
+    elif receipt.get("outcome") != "foreground-restored" or receipt.get("interleaved") is not True:
         return None
     old, new = receipt.get("oldPid"), receipt.get("newPid")
     if not all(isinstance(p, str) and p.isdecimal() and int(p) > 0 for p in (old, new)) or old == new:
@@ -81,7 +92,7 @@ def main(args):
             raise ValueError("Probe is restricted to the owned triggered diagnostic")
         instrument(Path(first), Path(second))
         return 0
-    if mode == "verify":
+    if mode in ("verify", "verify-control"):
         with Path(first).open("rb") as f:
             raw = f.read(1_048_577)
         if len(raw) > 1_048_576:
@@ -91,7 +102,7 @@ def main(args):
             data = f.read(16_777_217)
         if len(data) > 16_777_216 or not isinstance(receipt, dict):
             raise ValueError("Invalid or oversized observation")
-        result = inspect(receipt, data.decode("utf-8", errors="replace").splitlines())
+        result = inspect(receipt, data.decode("utf-8", errors="replace").splitlines(), mode == "verify-control")
         if result:
             print(json.dumps(result))
             return 0

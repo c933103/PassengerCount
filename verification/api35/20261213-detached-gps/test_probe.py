@@ -35,6 +35,20 @@ class ProbeTest(unittest.TestCase):
                       "ActivityManager: Process app.passengercount:tracking (pid 42) has died:",
                       "ActivityManager: Start proc 46:app.passengercount:tracking/u0a2 for service"):
             self.assertIsNone(probe.inspect(PROOF, [DEATH, START, GPS, extra]))
+    def test_control_requires_bound_pair_and_no_helper(self):
+        control = dict(PROOF, outcome="foreground-observed-no-trigger", interleaved=False,
+                       comparisonEligible=True, fullAbsenceReceiptVerified=True, unexpectedTrigger=-1,
+                       pairProvenance={"status": "matching-exact-receipts"},
+                       comparisonTiming={"status": "host-deadline-targeted-not-equivalent"})
+        lines = [DEATH, START, GPS]
+        self.assertIsNotNone(probe.inspect(control, lines, control=True))
+        self.assertIsNone(probe.inspect(control, lines))
+        self.assertIsNone(probe.inspect(PROOF, lines, control=True))
+        self.assertIsNone(probe.inspect(control, lines + ["PassengerRaceTrigger: RACE_TRIGGER_ENTER"], control=True))
+        for broken in (dict(comparisonEligible=False), dict(fullAbsenceReceiptVerified=False),
+                       dict(pairProvenance={}), dict(comparisonTiming={}), dict(unexpectedTrigger=0)):
+            self.assertIsNone(probe.inspect(dict(control, **broken), lines, control=True))
+
     def test_snapshot_keeps_observer_tags_and_native_failure(self):
         script = Path(__file__).resolve().parents[3] / "scripts/android-restart-race.sh"
         with tempfile.TemporaryDirectory() as tmp:
