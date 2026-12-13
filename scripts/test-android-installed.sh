@@ -180,8 +180,16 @@ $booted || { echo 'Emulator boot did not complete' | tee "$OUT/blocker.txt"; exi
 adb shell getprop ro.build.fingerprint > "$OUT/device-fingerprint.txt"
 [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]
 if adb shell pm path "$PACKAGE" | grep -q '^package:'; then echo 'Target already installed; refusing to touch existing data'; exit 2; fi
-adb install "$ROOT/android/build/PassengerCount.apk" > "$OUT/install-target.txt"
-adb install "$ROOT/android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk" > "$OUT/install-tests.txt"
+# The passive-trace attempt installed both packages incrementally, then its first
+# instrumentation command died with exit 255 and no output. Keep the same APKs
+# and guest policy; isolate ordinary full delivery only for this diagnostic.
+install_args=()
+if [[ "${PASSENGER_AM_TRACE:-0}/${PASSENGER_DETACHED_GPS_PROBE:-0}/${PASSENGER_RESTART_RACE_ONLY:-0}" == 1/1/1 ]]; then
+  install_args+=(--no-incremental)
+  printf 'full-delivery-only, unchanged signed input APKs\n' > "$OUT/install-transport.txt"
+fi
+adb install "${install_args[@]}" "$ROOT/android/build/PassengerCount.apk" > "$OUT/install-target.txt" 2> "$OUT/install-target.stderr"
+adb install "${install_args[@]}" "$ROOT/android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk" > "$OUT/install-tests.txt" 2> "$OUT/install-tests.stderr"
 adb shell pm grant "$PACKAGE" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$PACKAGE" android.permission.ACCESS_COARSE_LOCATION
 adb shell dumpsys package "$PACKAGE" > "$OUT/package.txt"
