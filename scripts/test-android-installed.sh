@@ -55,6 +55,7 @@ UI_RUNNER=app.passengercount.tests/app.passengercount.UiLifecycleInstrumentation
 RUNNER=app.passengercount.tests/app.passengercount.JournalLifecycleInstrumentation
 EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0
 adb() { "$ADB" -s "$SERIAL" "$@"; }
+source "$ROOT/verification/api35/20261213-detached-gps/am-trace.sh"
 # Metadata only, before test preparation and after its terminal result. Never
 # sample in the process-absence interval or substitute this status for a gate.
 platform_preflight() {
@@ -97,6 +98,7 @@ cleanup() {
   if ! printf '%s\n' "$code" > "$OUT/exit-code.txt"; then
     echo "ORIGINAL_EXIT_RECEIPT_UNAVAILABLE: exit=$code; retaining process exit and attempting owned-emulator teardown" >&2
   fi
+  passenger_am_trace_stop || true
   # On a bounded control timeout keep partials and go straight to owned-process
   # teardown; do not spend the kill grace starting new diagnostic collectors.
   if [[ -n "$EMU_PID" && !( "${PASSENGER_RESTART_NO_TRIGGER:-0}" == 1 && "$code" == 124 ) ]]; then

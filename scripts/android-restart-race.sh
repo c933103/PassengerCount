@@ -298,6 +298,7 @@ restart_race() {
   phase "prepare-$kind" attached
   oldpid="$(adb shell pidof "$process" | tr -d '\r')"
   [[ "$oldpid" =~ ^[0-9]+$ ]] || return 2
+  passenger_am_trace_start || true
   background_home
   activity_state background-race 4 "$oldpid" "$process"
   race_capture_services "$OUT/race-before-services.txt"
@@ -427,6 +428,7 @@ restart_race() {
       # Report only this attempt, never quote that older result as this denial.
       [[ ! -f "$observation/result.json" ]] || cat "$observation/result.json"
       cat "$observation/classifier.stderr" >&2
+      passenger_am_trace_stop || true
       if [[ "$control" == 1 && "${PASSENGER_DENIAL_UI_RESUME:-0}" == 1 ]]; then
         local resume_exit=0
         race_resume_after_denial "$observation" || resume_exit=$?
@@ -462,6 +464,7 @@ restart_race() {
         [[ "$ui_status" == 1 && ! -s "$OUT/detached-gps-ui.txt" && ! -s "$OUT/detached-gps-ui.stderr" ]] || return 2
         mv "$OUT/detached-gps.tmp" "$OUT/detached-gps-observation.json" || return 2
         printf '%s\n' 'DIAGNOSTIC ONLY: fresh synthetic GPS observed after sync, before any target reattachment' > "$OUT/race-result.txt" || return 2
+        passenger_am_trace_stop || true
         if [[ "$control" == 1 && "${PASSENGER_DETACHED_LATE_HELPER:-0}" == 1 ]]; then
           local late_code=0
           race_late_helper "$component" || late_code=$?
