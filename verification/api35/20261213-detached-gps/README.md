@@ -79,3 +79,24 @@ or journal evidence is unverified. Raw log, hashes and the separate native exit
 are saved under the idle trial. Nothing about this optional extension can turn
 the original interleaved denial into acceptance. Elapsed timestamps establish
 qualifying sample order only, not the internal Android policy caller.
+
+### Optional visible recovery after a real denial
+
+In the owned no-trigger diagnostic, `PASSENGER_DENIAL_UI_RESUME=1` keeps a
+single resumable synthetic survey on Home instead of the otherwise blank
+workspace. It does not change when the old process is killed or what counts
+as an automatic restart. Only after a classifier-confirmed real policy denial,
+the exact retained log on the denied PID, and absence of a live foreground
+service, use Home and the actual visible **Resume** button. The fixture
+requires the existing interruption warning and same survey in the count view,
+and a native GPS measurement after explicit foreground start, logged only
+after journal sync. A subsequent isolated journal readback checks the original
+entry/boarding count, earlier coordinates, a single interruption and a new
+point, all under the same survey ID. No provider upload, direct framework
+restart, new permission, held-open activity, or weakened background criterion.
+
+The original automatic denial keeps exit 1 even when the optional recovery
+succeeds. Read that second outcome from `ui-resume-after-denial.exit-code.txt`;
+an absent file means the scenario did not reach a verified denial boundary. A
+GPS receipt alone is not the supplemental journal check. The build and workflow
+remain verification-only; no APK is released.

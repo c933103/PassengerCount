@@ -200,6 +200,10 @@ phase() {
   [[ "$name" != bootstrap ]] || runner=$UI_RUNNER
   local opts=()
   [[ "$mode" != attached ]] || opts+=(--no-restart)
+  if [[ "$name" == prepare-race && "${PASSENGER_DENIAL_UI_RESUME:-0}" == 1 ]]; then
+    [[ "${PASSENGER_DETACHED_GPS_PROBE:-0}/${PASSENGER_RESTART_RACE_ONLY:-0}/${PASSENGER_RESTART_NO_TRIGGER:-0}" == 1/1/1 ]] || return 2
+    opts+=(-e resumeFixture 1)
+  fi
   local command_code
   printf '%q ' timeout 100s "$ADB" -s "$SERIAL" shell am instrument -w -r "${opts[@]}" -e phase "$name" "$runner" \
     > "$OUT/$name-command.txt"

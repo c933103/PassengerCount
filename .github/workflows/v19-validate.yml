@@ -23,7 +23,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Check detached GPS observation on host
-        run: python3 verification/api35/20261213-detached-gps/test_probe.py
+        run: |
+          python3 verification/api35/20261213-detached-gps/test_probe.py
+          python3 verification/api35/20261213-detached-gps/test_resume.py
       - run: npm run test:native
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
@@ -98,6 +100,7 @@ jobs:
           PASSENGER_RESTART_RACE_ONLY: '1'
           PASSENGER_RESTART_NO_TRIGGER: '1'
           PASSENGER_DETACHED_LATE_HELPER: '1'
+          PASSENGER_DENIAL_UI_RESUME: '1'
         run: |
           set -euo pipefail
           control=android/build/detached-gps-evidence/no-trigger-control

@@ -97,9 +97,11 @@ def instrument(src, dest):
     java = src.read_text(encoding="utf-8")
     changes = [
         ("    private TrackSession.Request recording;",
-         "    private TrackSession.Request recording;\n    private long syntheticStickyNs;\n    private int syntheticProbeSamples;"),
+         "    private TrackSession.Request recording;\n    private long syntheticStickyNs;\n    private long syntheticVisibleNs;\n    private int syntheticProbeSamples;"),
         ("        beginUpdates();\n        return START_STICKY;",
          f'        syntheticStickyNs = intent == null && "{FIXTURE}".equals(requested.id)\n'
+         "            ? SystemClock.elapsedRealtimeNanos() : 0;\n"
+         f'        syntheticVisibleNs = intent != null && ACTION_START.equals(intent.getAction()) && "{FIXTURE}".equals(requested.id)\n'
          "            ? SystemClock.elapsedRealtimeNanos() : 0;\n"
          "        syntheticProbeSamples = 0;\n"
          "        beginUpdates();\n        return START_STICKY;"),
@@ -110,7 +112,13 @@ def instrument(src, dest):
          "                    && location.getElapsedRealtimeNanos() > syntheticStickyNs) {\n"
          '                android.util.Log.i("PassengerGpsProbe", "SYNCED synthetic-race sticky_ns="\n'
          '                    + syntheticStickyNs + " gps_ns=" + location.getElapsedRealtimeNanos());\n'
-         "                syntheticProbeSamples++;\n            }"),
+         "                syntheticProbeSamples++;\n            }\n"
+         f'            if (syntheticVisibleNs > 0 && "{FIXTURE}".equals(target.id)\n'
+         "                    && LocationManager.GPS_PROVIDER.equals(location.getProvider())\n"
+         "                    && location.getElapsedRealtimeNanos() > syntheticVisibleNs) {\n"
+         '                android.util.Log.i("PassengerGpsProbe", "SYNCED synthetic-resume visible_ns="\n'
+         '                    + syntheticVisibleNs + " gps_ns=" + location.getElapsedRealtimeNanos());\n'
+         "                syntheticVisibleNs = 0;\n            }"),
     ]
     for before, after in changes:
         if java.count(before) != 1:

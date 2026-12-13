@@ -96,6 +96,7 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
             else if (phase.equals("recover-denied")) recoverDeniedRestart();
             else if (phase.equals("prepare-race")) prepareCrash(false, "crash-race");
             else if (phase.equals("verify-race")) verifyValidRestart();
+            else if (phase.equals("verify-ui-resume-journal")) verifyUiResumeJournal();
             else if (phase.equals("prepare-valid")) prepareCrash(false);
             else if (phase.equals("verify-valid")) verifyValidRestart();
             else if (phase.equals("prepare-deleted")) prepareCrash(true);
@@ -734,6 +735,23 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
             saveState(state(id).put("deletingIds",new JSONArray().put(id)));
             check(target.getSharedPreferences("tracking",0).edit().putBoolean("deleted:"+id,true).commit(), "construct durable tombstone-before-stop state");
             check(!accepts(session(), current), "tombstone rejects live generation before process death");
+        } else if ("1".equals(args.getString("resumeFixture", "0"))) {
+            check(id.equals(PREFIX+"crash-race"), "recovery-only synthetic survey");
+            JSONObject workspace = state(id);
+            JSONObject survey = workspace.getJSONArray("surveys").getJSONObject(0);
+            survey.put("status", "in_progress").put("startIndex", 0).put("activeIndex", 0)
+                .put("date", "2026-12-13").put("vehicle", "FIXTURE").put("screen", "count");
+            survey.getJSONObject("route").put("route", "ZZ-RECOVERY")
+                .put("dest", new JSONObject().put("en", "Fixture destination").put("zh", "測試終點"));
+            survey.getJSONArray("stops").put(new JSONObject().put("id", "fixture-stop")
+                .put("name", new JSONObject().put("en", "Fixture stop").put("zh", "測試站"))
+                .put("lat", 0.123).put("lng", 0.456));
+            survey.put("rows", new JSONArray().put(new JSONObject().put("time", "08:00")
+                .put("boarding","3").put("alighting","0").put("onboard","3")
+                .put("notes","Synthetic pre-denial observation").put("recorded",true)
+                .put("skipped",new JSONObject())));
+            // Home is the persisted entry: the test must actually click Resume.
+            saveState(workspace);
         } else saveState(state());
         check(fixtures().edit().putInt("crashPid",Process.myPid()).putString("crashId",id)
             .putString("crashToken",(String) TargetAccess.field(current, "token")).putString("crashHash",hash(journal(id))).commit(), "durable crash evidence");
@@ -741,6 +759,46 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
         evidence(deleted?"crash-deleted-prepared":"crash-valid-prepared",id,null);
         // Shell verifies --no-restart finish/detach before the scheduled SIGKILL.
     }
+    private void verifyUiResumeJournal() throws Exception {
+        String id = fixtures().getString("crashId", "");
+        check(id.equals(PREFIX+"crash-race"), "only the saved synthetic race survey");
+        check(service() != null && foreground(), "foreground owner after visible Resume");
+        Object request = TargetAccess.call(session(), "request");
+        check(request != null && TargetAccess.field(request, "id").equals(id), "same survey owns foreground session");
+        // This readback attaches only AFTER independent shell evidence of the
+        // visible count screen, native fix and foreground owner was retained.
+        JSONObject workspace = new JSONObject(bridge.get(KEY));
+        check(id.equals(workspace.optString("currentId")) && "count".equals(workspace.optString("screen")),
+            "normal Resume persisted the counting view for the original ID");
+        JSONArray trips = workspace.getJSONArray("surveys");
+        check(trips.length() == 1 && id.equals(trips.getJSONObject(0).getString("id")), "no duplicate or replacement survey");
+        JSONObject original = trips.getJSONObject(0).getJSONArray("rows").getJSONObject(0);
+        check(original.getBoolean("recorded") && "3".equals(original.getString("boarding"))
+            && "Synthetic pre-denial observation".equals(original.getString("notes")), "recorded count and note survived");
+        long deniedAt = -1; int denied = 0, beforeFix = 0, afterFix = 0; boolean first = true;
+        String body = new String(java.nio.file.Files.readAllBytes(journal(id).toPath()), StandardCharsets.UTF_8);
+        // Service is still writing; ignore only a final unterminated line.
+        int full = body.lastIndexOf('\n');
+        check(full > 0, "journal has complete rows");
+        for (String line:body.substring(0,full).split("\n")) {
+            JSONObject row = new JSONObject(line);
+            if (first) {
+                check("synthetic".equals(row.optString("nativeId")), "initial journal row retained");
+                first = false;
+            }
+            if ("foreground_start_denied".equals(row.optString("event"))) {
+                denied++; deniedAt = row.getLong("timestamp");
+                check(deniedAt > 0 && !row.has("lat"), "interruption remains an event, never a location");
+            } else if ("gps".equals(row.optString("source")) && row.has("lat") && row.has("lng")) {
+                if (deniedAt < 0) beforeFix++;
+                else if (row.optLong("timestamp") > deniedAt) afterFix++;
+            }
+        }
+        check(denied == 1 && beforeFix > 0 && afterFix > 0, "prior fixes, one denial and a fresh fix persisted together");
+        event("explicit-resume-journal", new JSONObject().put("survey",id).put("priorFixes",beforeFix)
+            .put("newFixes",afterFix).put("interruptions",denied).put("ownerPid",Process.myPid()));
+    }
+
     private void verifyValidRestart() throws Exception {
         String id=fixtures().getString("crashId","");
         check(Process.myPid()!=fixtures().getInt("crashPid",0), "system restarted a different process");

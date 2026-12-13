@@ -63,6 +63,79 @@ race_late_helper() {
   done
   return 2
 }
+# This follow-on runs only after the no-trigger observation has already failed
+# with an actual OS denial, never to salvage or replace that exit code.
+race_resume_after_denial() (
+  local observed=$1 dest="$OUT/ui-resume-after-denial" deadline coords px py pid status
+  local verifier="$ROOT/verification/api35/20261213-detached-gps/resume.py"
+  [[ "${CI:-}/${PASSENGER_DETACHED_GPS_PROBE:-0}/${PASSENGER_RESTART_RACE_ONLY:-0}/${PASSENGER_RESTART_NO_TRIGGER:-0}" == true/1/1/1 ]] || return 2
+  mkdir "$dest" || return 2
+  [[ -s "$observed/result.json" && -s "$observed/logcat.txt" ]] || return 2
+  cp "$observed/result.json" "$dest/original-denial.json" || return 2
+  (
+    cd "$dest" && sha256sum original-denial.json > denial.sha256
+  ) || return 2
+  python3 "$verifier" denial "$dest/original-denial.json" "$observed/logcat.txt" || return 2
+  set +e
+  adb shell pidof "$PACKAGE" > "$dest/ui-before.txt" 2> "$dest/ui-before.stderr"
+  status=$?
+  set -e
+  printf '%s\n' "$status" > "$dest/ui-before.exit-code.txt" || return 2
+  [[ "$status" == 1 && ! -s "$dest/ui-before.txt" && ! -s "$dest/ui-before.stderr" ]] || return 2
+  deadline=$((SECONDS+8))
+  while :; do
+    race_capture "$dest/services-before.txt" shell dumpsys activity services "$PACKAGE" || return 2
+    grep -q '^ACTIVITY MANAGER SERVICES' "$dest/services-before.txt" || return 2
+    if ! grep -q 'ServiceRecord.*app.passengercount/.TrackService' "$dest/services-before.txt"; then break; fi
+    (( SECONDS<deadline )) || return 2
+    sleep .3
+  done
+  # Disposable test device only. The actual Resume button never invokes upload.
+  # Block cellular and Wi-Fi before opening Home; emulator GPS stays synthetic.
+  race_capture "$dest/wifi-off.txt" shell svc wifi disable || return 2
+  race_capture "$dest/data-off.txt" shell svc data disable || return 2
+  launch_home
+  deadline=$((SECONDS+22))
+  coords=
+  while (( SECONDS<deadline )); do
+    if timeout 8s "$ADB" -s "$SERIAL" shell uiautomator dump /data/local/tmp/passenger-resume.xml > "$dest/home-dump.txt" 2>&1 &&
+       adb exec-out cat /data/local/tmp/passenger-resume.xml > "$dest/home.xml" &&
+       coords="$(python3 "$verifier" point "$dest/home.xml" 2> "$dest/home-check.stderr")"; then break; fi
+    coords=
+    sleep .3
+  done
+  [[ "$coords" =~ ^[0-9]+\ [0-9]+$ ]] || return 2
+  read -r px py <<< "$coords"
+  race_capture "$dest/probe-before.txt" logcat -d -b main -v threadtime PassengerGpsProbe:V '*:S' || return 2
+  # Verify Home didn't start it implicitly, then activate the one real UI control.
+  race_capture "$dest/services-home.txt" shell dumpsys activity services "$PACKAGE" || return 2
+  grep -q '^ACTIVITY MANAGER SERVICES' "$dest/services-home.txt" || return 2
+  ! grep -q 'ServiceRecord.*app.passengercount/.TrackService' "$dest/services-home.txt" || return 2
+  race_capture "$dest/tap.txt" shell input tap "$px" "$py" || return 2
+  deadline=$((SECONDS+26))
+  while (( SECONDS<deadline )); do
+    if timeout 8s "$ADB" -s "$SERIAL" shell uiautomator dump /data/local/tmp/passenger-count.xml > "$dest/count-dump.txt" 2>&1 &&
+       adb exec-out cat /data/local/tmp/passenger-count.xml > "$dest/count.xml" &&
+       python3 "$verifier" active "$dest/count.xml"; then
+      race_capture "$dest/probe-after.txt" logcat -d -b main -v threadtime PassengerGpsProbe:V '*:S' || return 2
+      if pid="$(adb shell pidof "$TRACK_PROCESS" | tr -d '\r\n')" &&
+         python3 "$verifier" sample "$dest/probe-before.txt" "$dest/probe-after.txt" "$pid" > "$dest/gps.tmp"; then
+        race_capture "$dest/services-after.txt" shell dumpsys activity services "$PACKAGE" || return 2
+        awk '
+          /ServiceRecord\{/ { related=($0 ~ /app.passengercount\/.TrackService/) }
+          related && /^[[:space:]]*isForeground=true([[:space:]]|$)/ { ok=1 }
+          END { exit !ok }
+        ' "$dest/services-after.txt" || return 2
+        mv "$dest/gps.tmp" "$dest/gps.json" || return 2
+        phase verify-ui-resume-journal attached || return 2
+        return 0
+      fi
+    fi
+    sleep .4
+  done
+  return 2
+)
+
 # Host-only timing for the independent pair. No ADB call, wall-clock arithmetic,
 # inferred timing equality, or timing dependency is added to the original gate.
 race_host_timing() {
@@ -354,6 +427,11 @@ restart_race() {
       # Report only this attempt, never quote that older result as this denial.
       [[ ! -f "$observation/result.json" ]] || cat "$observation/result.json"
       cat "$observation/classifier.stderr" >&2
+      if [[ "$control" == 1 && "${PASSENGER_DENIAL_UI_RESUME:-0}" == 1 ]]; then
+        local resume_exit=0
+        race_resume_after_denial "$observation" || resume_exit=$?
+        printf '%s\n' "$resume_exit" > "$OUT/ui-resume-after-denial.exit-code.txt" || true
+      fi
       return 1
     fi
     sleep 0.2
