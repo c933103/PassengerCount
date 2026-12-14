@@ -1,0 +1,207 @@
+{
+  "16720772752": {
+    "interleaved-helper": {
+      "before": {
+        "activeRegistry": {
+          "appOnTop": false,
+          "numActive": 1
+        },
+        "isForeground": "true",
+        "mAllowStart_noBinding": "PROC_STATE_TOP",
+        "mAllowWiu_noBinding": "PROC_STATE_TOP",
+        "pendingUpdateUptimeMs": [],
+        "processAttached": true,
+        "startForegroundCount": "1",
+        "startRequested": "true"
+      },
+      "outcome": "automatic-restart-denied",
+      "snapshotsUnordered": [
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.2l1SdI/services.txt",
+          "isForeground": "false",
+          "mAllowStart_noBinding": "DENIED",
+          "mAllowWiu_noBinding": "DENIED",
+          "pendingUpdateUptimeMs": [],
+          "processAttached": false,
+          "sameServiceRecord": true,
+          "serviceRecordPresent": true,
+          "startForegroundCount": "1",
+          "startRequested": "true"
+        },
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.g9esPq/services.txt",
+          "pendingUpdateUptimeMs": [],
+          "sameServiceRecord": false,
+          "serviceRecordPresent": false
+        }
+      ]
+    },
+    "no-interleaved-helper": {
+      "before": {
+        "activeRegistry": {
+          "appOnTop": false,
+          "numActive": 1
+        },
+        "isForeground": "true",
+        "mAllowStart_noBinding": "PROC_STATE_TOP",
+        "mAllowWiu_noBinding": "PROC_STATE_TOP",
+        "pendingUpdateUptimeMs": [],
+        "processAttached": true,
+        "startForegroundCount": "1",
+        "startRequested": "true"
+      },
+      "outcome": "automatic-restart-denied",
+      "snapshotsUnordered": [
+        {
+          "activeRegistry": {
+            "appOnTop": false,
+            "numActive": 1
+          },
+          "entry": "race-observation.IlYf4a/services.txt",
+          "isForeground": "true",
+          "mAllowStart_noBinding": "PROC_STATE_TOP",
+          "mAllowWiu_noBinding": "PROC_STATE_TOP",
+          "pendingUpdateUptimeMs": [
+            63967
+          ],
+          "processAttached": false,
+          "sameServiceRecord": true,
+          "serviceRecordPresent": true,
+          "startForegroundCount": "1",
+          "startRequested": "true"
+        },
+        {
+          "activeRegistry": {
+            "appOnTop": false,
+            "numActive": 1
+          },
+          "entry": "race-observation.MAMFxU/services.txt",
+          "isForeground": "true",
+          "mAllowStart_noBinding": "PROC_STATE_TOP",
+          "mAllowWiu_noBinding": "PROC_STATE_TOP",
+          "pendingUpdateUptimeMs": [
+            63967
+          ],
+          "processAttached": false,
+          "sameServiceRecord": true,
+          "serviceRecordPresent": true,
+          "startForegroundCount": "1",
+          "startRequested": "true"
+        },
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.QL8Jn1/services.txt",
+          "isForeground": "false",
+          "mAllowStart_noBinding": "DENIED",
+          "mAllowWiu_noBinding": "DENIED",
+          "pendingUpdateUptimeMs": [],
+          "processAttached": true,
+          "sameServiceRecord": true,
+          "serviceRecordPresent": true,
+          "startForegroundCount": "1",
+          "startRequested": "true"
+        },
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.WiDnRz/services.txt",
+          "pendingUpdateUptimeMs": [],
+          "sameServiceRecord": false,
+          "serviceRecordPresent": false
+        }
+      ]
+    }
+  },
+  "16720933245": {
+    "interleaved-helper": {
+      "before": {
+        "activeRegistry": {
+          "appOnTop": false,
+          "numActive": 1
+        },
+        "isForeground": "true",
+        "mAllowStart_noBinding": "PROC_STATE_TOP",
+        "mAllowWiu_noBinding": "PROC_STATE_TOP",
+        "pendingUpdateUptimeMs": [],
+        "processAttached": true,
+        "startForegroundCount": "1",
+        "startRequested": "true"
+      },
+      "outcome": "automatic-restart-denied",
+      "snapshotsUnordered": [
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.LwYXus/services.txt",
+          "pendingUpdateUptimeMs": [],
+          "sameServiceRecord": false,
+          "serviceRecordPresent": false
+        },
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.vTekIL/services.txt",
+          "isForeground": "false",
+          "mAllowStart_noBinding": "DENIED",
+          "mAllowWiu_noBinding": "DENIED",
+          "pendingUpdateUptimeMs": [],
+          "processAttached": false,
+          "sameServiceRecord": true,
+          "serviceRecordPresent": true,
+          "startForegroundCount": "1",
+          "startRequested": "true"
+        }
+      ]
+    },
+    "no-interleaved-helper": {
+      "before": {
+        "activeRegistry": {
+          "appOnTop": false,
+          "numActive": 1
+        },
+        "isForeground": "true",
+        "mAllowStart_noBinding": "PROC_STATE_TOP",
+        "mAllowWiu_noBinding": "PROC_STATE_TOP",
+        "pendingUpdateUptimeMs": [],
+        "processAttached": true,
+        "startForegroundCount": "1",
+        "startRequested": "true"
+      },
+      "outcome": "automatic-restart-denied",
+      "snapshotsUnordered": [
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.UHh8q6/services.txt",
+          "isForeground": "false",
+          "mAllowStart_noBinding": "DENIED",
+          "mAllowWiu_noBinding": "DENIED",
+          "pendingUpdateUptimeMs": [],
+          "processAttached": false,
+          "sameServiceRecord": true,
+          "serviceRecordPresent": true,
+          "startForegroundCount": "1",
+          "startRequested": "true"
+        },
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.XHaGk5/services.txt",
+          "pendingUpdateUptimeMs": [],
+          "sameServiceRecord": false,
+          "serviceRecordPresent": false
+        },
+        {
+          "activeRegistry": null,
+          "entry": "race-observation.oObB89/services.txt",
+          "isForeground": "false",
+          "mAllowStart_noBinding": "DENIED",
+          "mAllowWiu_noBinding": "DENIED",
+          "pendingUpdateUptimeMs": [],
+          "processAttached": false,
+          "sameServiceRecord": true,
+          "serviceRecordPresent": true,
+          "startForegroundCount": "1",
+          "startRequested": "true"
+        }
+      ]
+    }
+  }
+}

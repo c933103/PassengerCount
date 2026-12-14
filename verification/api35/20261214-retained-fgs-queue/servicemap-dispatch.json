@@ -1,0 +1,12 @@
+{
+  "servicesJarSha256": "1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6",
+  "dexMember": "classes.dex",
+  "what": 2,
+  "codeUnitOffset": 34,
+  "caller": "Lcom/android/server/am/ActiveServices$ServiceMap;->handleMessage",
+  "callee": [
+    "Lcom/android/server/am/ActiveServices;",
+    "updateForegroundApps"
+  ],
+  "dexSha256": "51c668be9387f76e46eec3c5fdaaa1b544f9e76ff14ec7b9983f021c0dafcb85"
+}
