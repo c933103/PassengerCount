@@ -1,0 +1,183 @@
+{
+  "engine": "Android 15 stock Google APIs x86_64 emulator 12960925",
+  "servicesJarSha256": "1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6",
+  "clocks": "Same-emulator logd wall clock; ordinary log milliseconds; EventLog nanoseconds as exported; not atrace uptime or proof of kernel fork time.",
+  "samples": [
+    {
+      "run": 49220558844,
+      "artifact": 16720772752,
+      "artifactSha256": "6b9330be4d196b1a714f584c3943d9fcf4d6cc28e023dfae62fc48a6c0ac00e8",
+      "mode": "trigger-after-warmup",
+      "logPath": "race-observation.g9esPq/logcat.txt",
+      "logSha256": "9822063045faeeb926cc68afb60c6fa1f17233559d2d016dd658d14642f568da",
+      "eventsPath": "am-trace/fgs-event.json",
+      "eventsSha256": "e2c8d98b0dac375f4bb81ee44ce06dde0529d070e31ada74557423e86b76556c",
+      "mainDeath": {
+        "lineNumber": 481,
+        "line": "12-14 05:39:39.127   557   652 I ActivityManager: Process app.passengercount (pid 2876) has died: prev LAST"
+      },
+      "trackingDeath": {
+        "lineNumber": 482,
+        "line": "12-14 05:39:39.301   557  1553 I ActivityManager: Process app.passengercount:tracking (pid 3097) has died: prcp FGS "
+      },
+      "warmReady": {
+        "lineNumber": 274,
+        "line": "12-14 05:39:17.261  2736  2736 I PassengerRaceTrigger: RACE_WARM_READY pid=2736 uid=10210"
+      },
+      "foregroundExit": {
+        "timestampNs": 1797226779808176000,
+        "emitterPid": 557,
+        "state": "EXIT",
+        "stopReason": "STOP_FOREGROUND",
+        "startReason": "PROC_STATE_TOP",
+        "fgsType": 8
+      },
+      "replacementLoggedStart": {
+        "lineNumber": 501,
+        "line": "12-14 05:39:40.532   557   591 I ActivityManager: Start proc 4129:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+      },
+      "restartDenied": {
+        "timestampNs": 1797226780810715000,
+        "emitterPid": 557,
+        "state": "DENIED",
+        "stopReason": "UNKNOWN",
+        "startReason": "DENIED",
+        "fgsType": 0
+      },
+      "oldDeathToExitMs": 507.176,
+      "exitToLoggedReplacementMs": 723.824
+    },
+    {
+      "run": 49220558844,
+      "artifact": 16720772752,
+      "artifactSha256": "6b9330be4d196b1a714f584c3943d9fcf4d6cc28e023dfae62fc48a6c0ac00e8",
+      "mode": "no-trigger-after-warmup",
+      "logPath": "no-trigger-control/race-observation.WiDnRz/logcat.txt",
+      "logSha256": "1d1e2526a7e000286d9861cc177b61f169bdb92b260495ae24b33912c1273221",
+      "eventsPath": "no-trigger-control/am-trace/fgs-event.json",
+      "eventsSha256": "6fe0de6a8f830af3bbecab0883e0106347724578bf9fa009bfb7ffc4c4c9af6a",
+      "mainDeath": {
+        "lineNumber": 460,
+        "line": "12-14 05:40:55.010   563  1669 I ActivityManager: Process app.passengercount (pid 2779) has died: prev LAST"
+      },
+      "trackingDeath": {
+        "lineNumber": 464,
+        "line": "12-14 05:40:55.124   563  1980 I ActivityManager: Process app.passengercount:tracking (pid 3005) has died: prcp FGS "
+      },
+      "warmReady": {
+        "lineNumber": 252,
+        "line": "12-14 05:40:34.950  2666  2666 I PassengerRaceTrigger: RACE_WARM_READY pid=2666 uid=10210"
+      },
+      "foregroundExit": {
+        "timestampNs": 1797226857237386000,
+        "emitterPid": 563,
+        "state": "EXIT",
+        "stopReason": "STOP_FOREGROUND",
+        "startReason": "PROC_STATE_TOP",
+        "fgsType": 8
+      },
+      "replacementLoggedStart": {
+        "lineNumber": 469,
+        "line": "12-14 05:40:57.353   563   599 I ActivityManager: Start proc 4066:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+      },
+      "restartDenied": {
+        "timestampNs": 1797226857496472000,
+        "emitterPid": 563,
+        "state": "DENIED",
+        "stopReason": "UNKNOWN",
+        "startReason": "DENIED",
+        "fgsType": 0
+      },
+      "oldDeathToExitMs": 2113.386,
+      "exitToLoggedReplacementMs": 115.614
+    },
+    {
+      "run": 49220639094,
+      "artifact": 16720933245,
+      "artifactSha256": "f70c5d76301f7f01acc6f5ac11098c58f4a035c022e5e839afa54ba7a9f5bc09",
+      "mode": "trigger-after-warmup",
+      "logPath": "race-observation.LwYXus/logcat.txt",
+      "logSha256": "759ac41b35d95e969af2c19ddb44bf0db54dc57634b0c0011d340184746c9f70",
+      "eventsPath": "am-trace/fgs-event.json",
+      "eventsSha256": "1b90e761c498246063dae92be88754005ef1985495aec7a3c0bab606616b1fe6",
+      "mainDeath": {
+        "lineNumber": 405,
+        "line": "12-14 05:40:24.900   564  1662 I ActivityManager: Process app.passengercount (pid 2819) has died: prev LAST"
+      },
+      "trackingDeath": {
+        "lineNumber": 429,
+        "line": "12-14 05:40:24.945   564  1836 I ActivityManager: Process app.passengercount:tracking (pid 2970) has died: prcp FGS "
+      },
+      "warmReady": {
+        "lineNumber": 259,
+        "line": "12-14 05:40:05.349  2729  2729 I PassengerRaceTrigger: RACE_WARM_READY pid=2729 uid=10210"
+      },
+      "foregroundExit": {
+        "timestampNs": 1797226825354645000,
+        "emitterPid": 564,
+        "state": "EXIT",
+        "stopReason": "STOP_FOREGROUND",
+        "startReason": "PROC_STATE_TOP",
+        "fgsType": 8
+      },
+      "replacementLoggedStart": {
+        "lineNumber": 439,
+        "line": "12-14 05:40:25.963   564   598 I ActivityManager: Start proc 4005:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+      },
+      "restartDenied": {
+        "timestampNs": 1797226826036195000,
+        "emitterPid": 564,
+        "state": "DENIED",
+        "stopReason": "UNKNOWN",
+        "startReason": "DENIED",
+        "fgsType": 0
+      },
+      "oldDeathToExitMs": 409.645,
+      "exitToLoggedReplacementMs": 608.355
+    },
+    {
+      "run": 49220639094,
+      "artifact": 16720933245,
+      "artifactSha256": "f70c5d76301f7f01acc6f5ac11098c58f4a035c022e5e839afa54ba7a9f5bc09",
+      "mode": "no-trigger-after-warmup",
+      "logPath": "no-trigger-control/race-observation.XHaGk5/logcat.txt",
+      "logSha256": "48d45abafee533d1bd5c1ce08babcbef0fd5e5912616e2ceca37a274602864c6",
+      "eventsPath": "no-trigger-control/am-trace/fgs-event.json",
+      "eventsSha256": "cf214feb86905a44be2a2788280a1aec188706946bc58d590b7e55690409ac34",
+      "mainDeath": {
+        "lineNumber": 473,
+        "line": "12-14 05:41:40.948   559  2190 I ActivityManager: Process app.passengercount (pid 2795) has died: prev LAST"
+      },
+      "trackingDeath": {
+        "lineNumber": 474,
+        "line": "12-14 05:41:41.064   559  1817 I ActivityManager: Process app.passengercount:tracking (pid 2935) has died: prcp FGS "
+      },
+      "warmReady": {
+        "lineNumber": 260,
+        "line": "12-14 05:41:21.546  2673  2673 I PassengerRaceTrigger: RACE_WARM_READY pid=2673 uid=10210"
+      },
+      "foregroundExit": {
+        "timestampNs": 1797226901334449000,
+        "emitterPid": 559,
+        "state": "EXIT",
+        "stopReason": "STOP_FOREGROUND",
+        "startReason": "PROC_STATE_TOP",
+        "fgsType": 8
+      },
+      "replacementLoggedStart": {
+        "lineNumber": 478,
+        "line": "12-14 05:41:42.456   559   594 I ActivityManager: Start proc 3979:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+      },
+      "restartDenied": {
+        "timestampNs": 1797226902645363000,
+        "emitterPid": 559,
+        "state": "DENIED",
+        "stopReason": "UNKNOWN",
+        "startReason": "DENIED",
+        "fgsType": 0
+      },
+      "oldDeathToExitMs": 270.449,
+      "exitToLoggedReplacementMs": 1121.551
+    }
+  ]
+}
