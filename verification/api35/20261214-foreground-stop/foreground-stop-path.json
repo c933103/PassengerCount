@@ -1,0 +1,106 @@
+{
+  "framework": {
+    "queued_recheck": [
+      "0050: iget-boolean v10, v9, Lcom/android/server/am/ActiveServices$ActiveForegroundApp;.mAppOnTop:Z",
+      "0052: if-nez v10, 0066",
+      "0058: invoke-virtual {v14, v10, v11}, Lcom/android/server/am/ActiveServices;.isForegroundServiceAllowedInBackgroundRestricted:(ILjava/lang/String;)Z",
+      "005c: if-eqz v10, 005f",
+      "0063: invoke-virtual {v14, v10, v9}, Lcom/android/server/am/ActiveServices;.stopAllForegroundServicesLocked:(ILjava/lang/String;)V"
+    ],
+    "uid_process_missing_yields_false": [
+      "0004: invoke-virtual {v0, v2}, Lcom/android/server/am/ProcessList;.getUidRecordLOSP:(I)Lcom/android/server/am/UidRecord;",
+      "0008: if-eqz v2, 0018",
+      "000a: invoke-virtual {v2, v3}, Lcom/android/server/am/UidRecord;.getProcessInPackage:(Ljava/lang/String;)Lcom/android/server/am/ProcessRecord;",
+      "000e: if-eqz v2, 0018",
+      "0010: invoke-virtual {v1, v2}, Lcom/android/server/am/ActiveServices;.isForegroundServiceAllowedInBackgroundRestricted:(Lcom/android/server/am/ProcessRecord;)Z",
+      "0018: const/4 v1, #int 0",
+      "0019: return v1"
+    ],
+    "framework_stop_uses_zero_id": [
+      "0056: const/4 v6, #int 0",
+      "005a: invoke-virtual/range {v4, v5, v6, v7, v8, v9, v10}, Lcom/android/server/am/ActiveServices;.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V"
+    ],
+    "foreground_demotion_reason": [
+      "083a: const/4 v3, #int 2",
+      "083b: const/4 v5, #int 1",
+      "0841: invoke-virtual/range {v1, v2, v3, v4, v5, v6, v7, v8}, Lcom/android/server/am/ActiveServices;.logFGSStateChangeLocked:(Lcom/android/server/am/ServiceRecord;IIIIIZ)V"
+    ],
+    "ordinary_teardown_reason": [
+      "0269: const/4 v3, #int 2",
+      "026a: const/4 v5, #int 2",
+      "0273: invoke-virtual/range {v1, v2, v3, v4, v5, v6, v7, v8}, Lcom/android/server/am/ActiveServices;.logFGSStateChangeLocked:(Lcom/android/server/am/ServiceRecord;IIIIIZ)V"
+    ],
+    "stopAllForegroundServicesLocked_direct_callers_in_primary_dex": [
+      "ActiveServices$BackgroundRestrictedListener.updateBackgroundRestrictedForUidPackage",
+      "ActiveServices.updateForegroundApps",
+      "OomAdjuster.lambda$applyOomAdjLSP$1"
+    ],
+    "setServiceForegroundInnerLocked_direct_callers_in_primary_dex": [
+      "ActiveServices.setServiceForegroundLocked",
+      "ActiveServices.stopAllForegroundServicesLocked"
+    ]
+  },
+  "events": {
+    "16720772752": {
+      "interleaved-helper": [
+        [
+          "ENTER",
+          "UNKNOWN"
+        ],
+        [
+          "EXIT",
+          "STOP_FOREGROUND"
+        ],
+        [
+          "DENIED",
+          "UNKNOWN"
+        ]
+      ],
+      "no-interleaved-helper": [
+        [
+          "ENTER",
+          "UNKNOWN"
+        ],
+        [
+          "EXIT",
+          "STOP_FOREGROUND"
+        ],
+        [
+          "DENIED",
+          "UNKNOWN"
+        ]
+      ]
+    },
+    "16720933245": {
+      "interleaved-helper": [
+        [
+          "ENTER",
+          "UNKNOWN"
+        ],
+        [
+          "EXIT",
+          "STOP_FOREGROUND"
+        ],
+        [
+          "DENIED",
+          "UNKNOWN"
+        ]
+      ],
+      "no-interleaved-helper": [
+        [
+          "ENTER",
+          "UNKNOWN"
+        ],
+        [
+          "EXIT",
+          "STOP_FOREGROUND"
+        ],
+        [
+          "DENIED",
+          "UNKNOWN"
+        ]
+      ]
+    }
+  },
+  "negativeControlsPassed": 5
+}
