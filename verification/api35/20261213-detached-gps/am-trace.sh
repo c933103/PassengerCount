@@ -24,5 +24,19 @@ passenger_am_trace_stop() {
   printf '%s\n' "$rc" > "$path/stop.exit-code"
   python3 "$ROOT/verification/api35/20261213-detached-gps/am-trace.py" "$path" "$raw" > "$path/observation.json" 2> "$path/filter.stderr" || true
   rm -f "$raw"
+  passenger_fgs_event_snapshot "$path" || true
+  return 0
+}
+passenger_fgs_event_snapshot() {
+  local path="$1" raw rc=0
+  raw="$(mktemp "$TEMP/passenger-fgs-event.XXXXXX")" || return 0
+  (ulimit -f 2048; timeout -k 1s 5s "$ADB" -s "$SERIAL" logcat -b events -d -v epoch -v usec -s \
+      am_foreground_service_start:V am_foreground_service_stop:V \
+      am_foreground_service_denied:V am_foreground_service_timed_out:V '*:S') \
+      > "$raw" 2> "$path/fgs-event.stderr" || rc=$?
+  printf '%s\n' "$rc" > "$path/fgs-event.exit-code"
+  python3 "$ROOT/verification/api35/20261213-detached-gps/fgs-event.py" "$raw" "$rc" \
+    > "$path/fgs-event.json" 2> "$path/fgs-event-filter.stderr" || true
+  rm -f "$raw"
   return 0
 }

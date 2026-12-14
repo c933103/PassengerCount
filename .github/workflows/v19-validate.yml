@@ -27,6 +27,7 @@ jobs:
           python3 verification/api35/20261213-detached-gps/test_probe.py
           python3 verification/api35/20261213-detached-gps/test_resume.py
           python3 verification/api35/20261213-detached-gps/test_am_trace.py
+          python3 verification/api35/20261213-detached-gps/test_fgs_event.py
       - run: npm run test:native
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser

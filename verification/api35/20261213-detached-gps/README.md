@@ -100,3 +100,11 @@ succeeds. Read that second outcome from `ui-resume-after-denial.exit-code.txt`;
 an absent file means the scenario did not reach a verified denial boundary. A
 GPS receipt alone is not the supplemental journal check. The build and workflow
 remain verification-only; no APK is released.
+
+### Target-only framework event capture (Dec 14)
+
+Used the digest-verified original [49100478939 artifact](https://github.com/c933103/PassengerCount/actions/runs/49100478939/artifacts/16670810935) to inspect the exact installed Android 15 `services.jar`, SHA-256 `1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6`. In its `ActiveServices` disassembly:
+- `logFGSStateChangeLocked` calls StatsD atom 60 at DEX code offset `00e6`; its emitted arguments omit the stop-reason argument. Instead the event-log write at `0140` includes the converted reason (conversion at `0132`). EXIT uses event tag 30102 (`00f2`).
+- Ordinary demotion emits EXIT reason 1 and clears type and allowance state; unless removal/detachment is requested, it can leave the notification ID on the **same** service record. Full teardown emits EXIT reason 2 and explicitly writes foreground ID zero. Both can finish START_FOREGROUND AppOps. The two patterns are static candidates, not an identification of the caller. The existing stock trace's filtered target lines had no explicit demotion marker; existing logcat did not include the events buffer.
+- The verification-only collector runs **after** the decisive existing observation, with a bounded read-only dump of the ordinary Android events buffer. It retains only parsed system-event rows naming the exact tracker; no raw events or unrelated app records leave the disposable runner. No main/PR behavior, permissions, process state, gate timings, and classifier exits are changed. Host fixtures cover stop kinds, exact target and Android user, malformed/other rows, and unmatched/failed collection.
+- A real earlier ENTER, subsequent matching EXIT and qualifying DENIED on this single disposable emulator could discriminate ordinary demotion from full teardown. Require agreement with the existing lifecycle evidence, do not treat a failed or missing event as a negative, and do not claim the exit record alone proves which caller invoked that path. If no corroborated event is observed, keep the causal result unverified.
