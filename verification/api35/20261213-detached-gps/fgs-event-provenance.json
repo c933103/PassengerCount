@@ -1,0 +1,31 @@
+{
+  "schema": "verification-only foreground transition evidence",
+  "verificationParent": "586c60de9038107ad8a74c4ea0579e3468a45a99",
+  "previousRun": 49100478939,
+  "previousArtifactId": 16670810935,
+  "previousArtifactSha256": "27bc859f630151eef7102fff5726174804471e7d1b79feb92a4ccced098f3c29",
+  "servicesJarSha256": "1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6",
+  "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+  "eventTagMapping": {
+    "enter": 30100,
+    "denied": 30101,
+    "exit": 30102,
+    "timedOut": 30103
+  },
+  "schemaSource": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r20/services/core/java/com/android/server/am/EventLogTags.logtags",
+  "provenance": {
+    "method": "logFGSStateChangeLocked",
+    "statsdAtom60Call": "00e6",
+    "stopReasonConvert": "0132",
+    "eventLogWrite": "0140",
+    "teardownZeroForegroundId": "029a",
+    "directDemotionMarker": "07ac"
+  },
+  "hostTests": {
+    "parser": 4,
+    "existingTraceObserver": 3,
+    "scriptSyntax": true,
+    "restoredExactChangedFiles": 5
+  },
+  "limits": "Captured binary static behavior and synthetic parser tests only. New real-device or emulator event delivery, caller and recovery remain unverified."
+}
