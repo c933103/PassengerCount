@@ -1,0 +1,60 @@
+[
+  {
+    "case": "full absence + trigger (main)",
+    "outcome": "automatic-restart-denied",
+    "initial_delay_ms": 1000,
+    "memory_pressure_reschedules": [],
+    "actual_schedule_to_process_start_ms": 1008,
+    "trigger_promotion_after_schedule_ms": 459,
+    "process_start_to_denial_ms": 43,
+    "log_sha256": "d3200c62293dc49d3bce6eee74bdf3887e74d82e430c4e1d244da5fbe4774914",
+    "services_sha256": "d469250fcacd585753116ddec9f5e4940c0af2a5db2ea3e29157ec8a42c48d63"
+  },
+  {
+    "case": "service only + trigger",
+    "outcome": "foreground-restored",
+    "initial_delay_ms": 1000,
+    "memory_pressure_reschedules": [],
+    "actual_schedule_to_process_start_ms": 1014,
+    "trigger_promotion_after_schedule_ms": 199,
+    "process_start_to_denial_ms": null,
+    "log_sha256": "983d7ca63b4009e6de3c958bb40ea9ff669b5aa999548d148a1e0b5a90e77981",
+    "services_sha256": "ef31c084ae7314e29319ab5a85c2dd93e28115fba007a0625ebd6b988e7298ad"
+  },
+  {
+    "case": "full absence + trigger (independent)",
+    "outcome": "automatic-restart-denied",
+    "initial_delay_ms": 10000,
+    "memory_pressure_reschedules": [
+      {
+        "after_schedule_ms": 2071,
+        "new_delay_ms": 0
+      }
+    ],
+    "actual_schedule_to_process_start_ms": 2094,
+    "trigger_promotion_after_schedule_ms": 321,
+    "process_start_to_denial_ms": 231,
+    "log_sha256": "b4d349cfedfbba4a185a882e2f8ef53d57bfdc93affc0f53a4633167c13ad1f4",
+    "services_sha256": "2294c75a68f7ed4a02916d6e37dc47d065bba92b89d793eec5baa28edb964349"
+  },
+  {
+    "case": "full absence + no trigger",
+    "outcome": "foreground-observed-no-trigger",
+    "initial_delay_ms": 20000,
+    "memory_pressure_reschedules": [
+      {
+        "after_schedule_ms": 180,
+        "new_delay_ms": 9819
+      },
+      {
+        "after_schedule_ms": 2319,
+        "new_delay_ms": 0
+      }
+    ],
+    "actual_schedule_to_process_start_ms": 2349,
+    "trigger_promotion_after_schedule_ms": null,
+    "process_start_to_denial_ms": null,
+    "log_sha256": "8291af8465640164e5ce4a18ab7327fcbdf748382a3e7901894ab5ca40578b4e",
+    "services_sha256": "9690f83d9fcdc39f175fd84820334c8d35d9544794d6a7607dba57516ebf5d3d"
+  }
+]
