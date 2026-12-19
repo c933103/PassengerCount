@@ -1,0 +1,72 @@
+{
+  "triggeredFirstDumpSinceAbsenceNs": 253755936,
+  "controlFirstDumpSinceAbsenceNs": 253858147,
+  "firstDumpStartDifferenceNs": 102211,
+  "firstDumpDurationTriggeredNs": 116608483,
+  "firstDumpDurationControlNs": 218324884,
+  "alignmentStatus": "deadline-reached",
+  "caseResults": [
+    {
+      "case": "full absence + trigger (main)",
+      "outcome": "automatic-restart-denied",
+      "initial_delay_ms": 1000,
+      "memory_pressure_reschedules": [],
+      "actual_schedule_to_process_start_ms": 1017,
+      "trigger_promotion_after_schedule_ms": 433,
+      "process_start_to_denial_ms": 70,
+      "log_sha256": "ed954e7f3b3756661ad74b2f468f343b74b18ad8423cc360a5358cfa645d1350",
+      "services_sha256": "aa650203046679ed98940d313dbf7dd9fa8a36f48dbfc0a3b87d2e2ec48e72f0"
+    },
+    {
+      "case": "service only + trigger",
+      "outcome": "foreground-restored",
+      "initial_delay_ms": 1000,
+      "memory_pressure_reschedules": [],
+      "actual_schedule_to_process_start_ms": 1010,
+      "trigger_promotion_after_schedule_ms": 296,
+      "process_start_to_denial_ms": null,
+      "log_sha256": "779e6dfdc7513644849814424df2a1d8eea5450865d48f68abd1fbb57d2eaed1",
+      "services_sha256": "646266afb8c2800b02c3f710724f4a91a48616682ef8a29b984016a6dfcdc1f1"
+    },
+    {
+      "case": "full absence + trigger (independent)",
+      "outcome": "automatic-restart-denied",
+      "initial_delay_ms": 20000,
+      "memory_pressure_reschedules": [
+        {
+          "after_schedule_ms": 1175,
+          "new_delay_ms": 8824
+        },
+        {
+          "after_schedule_ms": 2250,
+          "new_delay_ms": 0
+        }
+      ],
+      "actual_schedule_to_process_start_ms": 2290,
+      "trigger_promotion_after_schedule_ms": 404,
+      "process_start_to_denial_ms": 174,
+      "log_sha256": "7df3ca3a485f55528a12d3a5b5e794e4767611d3ab4900031355753bee51cc79",
+      "services_sha256": "b394d67947db1ac8623d01619cd842831f9a2b527c4ad6f2c478fcad2a831437"
+    },
+    {
+      "case": "full absence + no trigger",
+      "outcome": "foreground-observed-no-trigger",
+      "initial_delay_ms": 1000,
+      "memory_pressure_reschedules": [
+        {
+          "after_schedule_ms": 94,
+          "new_delay_ms": 9907
+        },
+        {
+          "after_schedule_ms": 962,
+          "new_delay_ms": 38
+        }
+      ],
+      "actual_schedule_to_process_start_ms": 1039,
+      "trigger_promotion_after_schedule_ms": null,
+      "process_start_to_denial_ms": null,
+      "log_sha256": "99e9029bde1b3aa20315dcee23d855b1c5b52abb7fb67591d32f3884f76deabd",
+      "services_sha256": "e1a9901ab95351486346d11ec90f9f027788bd9ce9c03f7c805aab8d59cbc709"
+    }
+  ]
+}
