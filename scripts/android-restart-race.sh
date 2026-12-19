@@ -153,6 +153,40 @@ except (OSError, ValueError, TypeError) as error:
     print('RACE_HOST_TIMING_UNVERIFIED: ' + str(error), file=sys.stderr); sys.exit(2)
 PY
 }
+race_independent_warm_dump() {
+  timeout --kill-after=0.2s "${1}s" "$ADB" -s "$SERIAL" logcat -d -b main -v threadtime 'PassengerRaceTrigger:I' '*:S'
+}
+# Only the independent diagnostic uses this before its measured interval.
+# Preserve every observation separately; never accept a partial marker.
+race_wait_independent_warm() {
+  local deadline=$((SECONDS+10)) attempt=0 remaining rc output
+  while ((SECONDS<deadline && attempt<20)); do
+    attempt=$((attempt+1))
+    remaining=$((deadline-SECONDS))
+    ((remaining>0)) || break
+    ((remaining<=2)) || remaining=2
+    printf -v output '%s/race-warm-%02d.txt' "$OUT" "$attempt"
+    if race_independent_warm_dump "$remaining" > "$output" 2>"$output.stderr"; then
+      rc=0
+    else
+      rc=$?
+    fi
+    printf '%s\n' "$rc" > "$output.exit-code.txt" || return 2
+    if [[ "$rc" == 0 && ! -s "$output.stderr" && -s "$output" ]] &&
+      [[ "$(tail -c 1 "$output" | od -An -t u1 | tr -d '[:space:]')" == 10 ]] && awk '
+      NF == 9 && $3 == $4 && $3 ~ /^[1-9][0-9]*$/ && $5 == "I" &&
+      $6 == "PassengerRaceTrigger:" && $7 == "RACE_WARM_READY" &&
+      $8 == ("pid=" $3) && $9 ~ /^uid=[1-9][0-9]*$/ {n++}
+      END { exit n != 1 }
+    ' "$output"; then
+      cp "$output" "$OUT/race-warm-logcat.txt" || return 2
+      return 0
+    fi
+    sleep 0.15
+  done
+  echo 'RACE_WARM_UNVERIFIED' >&2
+  return 2
+}
 restart_race() {
   [[ "${CI:-}" == true && -n "${EMU_PID:-}" && "${SERIAL:-}" == emulator-5556 ]] || {
     echo 'RACE_ENVIRONMENT_UNVERIFIED: use test-android-installed.sh'; return 2;
@@ -170,13 +204,17 @@ restart_race() {
   # It has no location permission, binding, shared UID or production component.
   race_capture "$OUT/race-warm.txt" shell am start-foreground-service -n "$component" -a app.passengercount.tests.WARM
   if grep -Eq 'Error|Exception|Permission Denial' "$OUT/race-warm.txt"; then return 2; fi
-  local warm_deadline=$((SECONDS+10)) warmed=false
-  while ((SECONDS<warm_deadline)); do
-    race_capture "$OUT/race-warm-logcat.txt" logcat -d -v threadtime
-    if grep -q 'PassengerRaceTrigger: RACE_WARM_READY pid=' "$OUT/race-warm-logcat.txt"; then warmed=true; break; fi
-    sleep 0.05
-  done
-  $warmed || { echo 'RACE_WARM_UNVERIFIED'; return 2; }
+  if [[ "$independent" == 1 ]]; then
+    race_wait_independent_warm || return 2
+  else
+    local warm_deadline=$((SECONDS+10)) warmed=false
+    while ((SECONDS<warm_deadline)); do
+      race_capture "$OUT/race-warm-logcat.txt" logcat -d -v threadtime
+      if grep -q 'PassengerRaceTrigger: RACE_WARM_READY pid=' "$OUT/race-warm-logcat.txt"; then warmed=true; break; fi
+      sleep 0.05
+    done
+    $warmed || { echo 'RACE_WARM_UNVERIFIED'; return 2; }
+  fi
   launch_home
   local oldpid
   oldpid="$(adb shell pidof "$PACKAGE" | tr -d '\r')"

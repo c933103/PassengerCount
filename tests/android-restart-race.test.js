@@ -121,6 +121,13 @@ adb(){
  esac
 }
 ${shell}
+warm_reads=0
+race_independent_warm_dump() {
+ warm_reads=$((warm_reads+1))
+ echo 'fixture: targeted diagnostic warm dump' >> "$OUT/calls"
+ cat "$OUT/input.log"; printf '\n'
+ ${fault?.stage === 'warm-read' ? `if (( warm_reads == 1 )); then return 255; fi` : ''}
+}
 restart_race ${scope?.kind || ""}
 `],{encoding:'utf8',timeout:10000});
     const files=Object.fromEntries(fs.readdirSync(out,{recursive:true})
@@ -207,6 +214,15 @@ test('helper warm-up uses an FGS and is proven complete before target launch',()
  assert.match(r.calls,/adb shell am start-foreground-service .*app.passengercount.tests.WARM/);
  assert.doesNotMatch(r.calls,/adb shell am startservice/);
  assert.ok(r.calls.indexOf('adb logcat -d -v threadtime')<r.calls.indexOf('launch_home'));
+});
+test('independent diagnostic retries a truncated warm dump without accepting its marker',()=>{
+  const r=runShell([death,died,scheduled,entering,promoted,start],service,false,true,null,{stage:'warm-read'},true);
+  assert.equal(r.status,0,r.stdout+r.stderr);
+  assert.equal(r.files['race-warm-01.txt.exit-code.txt'],'255\n');
+  assert.equal(r.files['race-warm-02.txt.exit-code.txt'],'0\n');
+  assert.match(r.files['race-warm-01.txt'],/RACE_WARM_READY/);
+  assert.equal(r.files['race-warm-logcat.txt'],r.files['race-warm-02.txt']);
+  assert.ok(r.calls.lastIndexOf('fixture: targeted diagnostic warm dump')<r.calls.indexOf('launch_home'));
 });
 test('missing helper warm completion is inconclusive before touching the target',()=>{
  const r=runShell([death,died,scheduled,entering,promoted,start],service,false,false);
