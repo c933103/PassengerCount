@@ -496,6 +496,14 @@ test('actual control shell omits only trigger slot, keeps full absence/snapshot 
   assert.doesNotMatch(control.stdout,/PASS:/); assert.match(control.files['race-result.txt'],/OBSERVATION ONLY/);
   const commands=r=>r.calls.split('\n').filter(line=>line.startsWith('adb ')&&!line.includes('.TRIGGER'));
   assert.deepEqual(commands(control),commands(triggered));
+  for(const r of [triggered,control]) {
+    const calls=commands(r);
+    const absence=calls.indexOf('adb shell pidof app.passengercount app.passengercount:tracking');
+    assert.ok(absence>=0);
+    assert.deepEqual(calls.slice(absence+1),[
+      'adb shell dumpsys activity services','adb logcat -d -v threadtime',
+    ],'first independent observation must not drain full logcat before the deadline');
+  }
   assert.equal(control.files['race-process-scope.txt'],'ALL_PACKAGE_PROCESSES_ABSENT before_control_idle=true\n');
   assert.equal(control.files['race-absent-pids.exit-code.txt'],'1\n');
   const slot=JSON.parse(control.files['race-trigger-slot.json']);
@@ -513,6 +521,17 @@ test('actual control denial remains1; unexpected trigger affects only comparison
     assert.equal(r.status,1,r.stdout+r.stderr); assert.equal(r.result.outcome,'automatic-restart-denied');
     assert.equal(r.result.comparisonEligible,!contaminate);assert.doesNotMatch(r.calls,/phase verify-/);
   }
+});
+test('first independent sample retains log when dumpsys is partial but does not classify',()=>{
+  const r=runShell(controlEvents(true),trackerService,false,true,{kind:'race',uiAlive:false},
+    {stage:'services',at:1,exit:255,stderr:'device disconnected'},true,true);
+  assert.equal(r.status,2,r.stdout+r.stderr);
+  assert.equal(r.result,null);
+  assert.doesNotMatch(r.calls,/phase verify-/);
+  const observation=Object.keys(r.files).find(n=>/^race-observation\.[^/]+\/logcat\.txt$/.test(n));
+  assert.ok(observation);
+  assert.match(r.files[observation],/mAllowStartForeground false/);
+  assert.equal(r.files[observation.replace('logcat.txt','services.txt.exit-code.txt')],'255\n');
 });
 test('original race mode rejects a leaked control flag before any device command',()=>{
   const r=runShell(controlEvents(),trackerService,false,true,{kind:'race',uiAlive:false},null,false,true);

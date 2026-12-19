@@ -305,8 +305,17 @@ restart_race() {
     # A later partial capture must never overwrite the inputs of the last
     # complete classification. Keep every attempt, including failed raw output.
     observation="$(mktemp -d "$OUT/race-observation.XXXXXX")" || return 2
-    race_capture "$observation/logcat.txt" logcat -d -v threadtime || return 2
+    # Diagnostic first sample only: take the scheduled service snapshot before
+    # draining the multi-megabyte log ring. Use the same order on both arms.
+    # The ordinary acceptance loop and all later samples retain their order.
+    local first_independent=false
     if [[ "$independent" == 1 && "$first_observation" == true ]]; then
+      first_independent=true
+    fi
+    if [[ "$first_independent" == false ]]; then
+      race_capture "$observation/logcat.txt" logcat -d -v threadtime || return 2
+    fi
+    if [[ "$first_independent" == true ]]; then
       if [[ "$control" == 1 ]]; then
         local alignment_code
         if first_services_start="$(race_host_timing align-first-services "$OUT/../race-trigger-slot.json" \
@@ -322,13 +331,19 @@ restart_race() {
         first_services_start="$(race_host_timing now)" || true
       fi
     fi
-    race_capture_services "$observation/services.txt" || return 2
-    if [[ "$independent" == 1 && "$first_observation" == true ]]; then
+    local services_code=0
+    race_capture_services "$observation/services.txt" || services_code=$?
+    if [[ "$first_independent" == true ]]; then
       first_services_end="$(race_host_timing now)" || true
       race_host_timing first-services "$OUT/race-trigger-slot.json" "$OUT/race-first-services-timing.json" \
         "$first_services_start" "$first_services_end" > "$OUT/host-first-services-timing.stdout" \
         2> "$OUT/host-first-services-timing.stderr" || true
+      # Still save the raw log on service snapshot failure, but never classify
+      # from incomplete inputs. The analyzer independently requires the logged
+      # new PID to own the foreground service in the actual earlier snapshot.
+      race_capture "$observation/logcat.txt" logcat -d -v threadtime || return 2
     fi
+    [[ "$services_code" == 0 ]] || return 2
     first_observation=false
     if node "$ROOT/scripts/analyze-android-restart-race.mjs" \
       "$observation/logcat.txt" "$observation/services.txt" "$oldpid" "$kind" "$process" \
