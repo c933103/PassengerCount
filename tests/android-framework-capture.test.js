@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {performance} from 'node:perf_hooks';
+import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
 const source=fs.readFileSync(new URL('../scripts/test-android-installed.sh',import.meta.url),'utf8');
@@ -106,20 +108,20 @@ test('exact binary capture runs only in terminal cleanup, outside all acceptance
   assert.doesNotMatch(race,/framework_binary_capture|capture-android-framework|dexdump/);
 });
 
-test('outer deadline kills TERM-resistant local collector group without changing the original denial',()=>{
+test('outer deadline kills TERM-resistant local collector group without changing the original denial',async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pc-framework-timeout-'));
   let childPid;
   try {
     fs.mkdirSync(path.join(dir,'scripts'));
     fs.writeFileSync(path.join(dir,'race-result.json'),'ORIGINAL DENIAL\n');
-    fs.writeFileSync(path.join(dir,'scripts/capture-android-framework.py'),`import os,signal,subprocess,sys,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nroot=sys.argv[sys.argv.index('--output-root')+1]\nchild=subprocess.Popen([sys.executable,'-c','import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(30)'])\nopen(os.path.join(root,'child-pid'),'w').write(str(child.pid))\nprint('partial output before forced termination',flush=True)\ntime.sleep(30)\n`);
+    fs.writeFileSync(path.join(dir,'scripts/capture-android-framework.py'),`import os,signal,subprocess,sys,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nroot=sys.argv[sys.argv.index('--output-root')+1]\nchild=subprocess.Popen([sys.executable,'-c','import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); print(\"ready\",flush=True); time.sleep(30)'],stdout=subprocess.PIPE)\nassert child.stdout.readline()==b'ready'+bytes([10])\nopen(os.path.join(root,'child-pid'),'w').write(str(child.pid))\nprint('partial output before forced termination',flush=True)\ntime.sleep(30)\n`);
     const script=`set -euo pipefail
 OUT=${JSON.stringify(dir)}; ROOT=$OUT; ANDROID_HOME=/sdk; ADB=/sdk/adb; SERIAL=emulator-5556
 PACKAGE=app.passengercount; EMU_PID=999999; GPS_PID=; LOG_PID=; PLATFORM_PREFLIGHT_READY=1
 adb(){ printf '%s\\n' "$*" >> "$OUT/adb-commands"; }
 wait(){ :; }
 platform_preflight(){ :; }
-timeout(){ [[ "$1" == --kill-after=5s && "$2" == 120s ]] || return 99; shift 2; command timeout --kill-after=0.3s 0.3s "$@"; }
+timeout(){ [[ "$1" == --kill-after=5s && "$2" == 120s ]] || return 99; shift 2; command timeout --kill-after=0.3s 1.5s "$@"; }
 ${captureFunction}
 ${cleanup}
 trap cleanup EXIT
@@ -135,10 +137,16 @@ exit 1
     assert.ok(!fs.existsSync(path.join(attempt,'receipt.json')),'a forcibly killed collector did not produce a receipt');
     assert.match(fs.readFileSync(path.join(dir,'adb-commands'),'utf8'),/emu kill/);
     childPid=Number(fs.readFileSync(path.join(attempt,'child-pid'),'utf8'));
-    let state='gone';
-    try { state=fs.readFileSync(`/proc/${childPid}/stat`,'utf8').split(') ')[1].split(' ')[0]; }
-    catch(error) { assert.equal(error.code,'ENOENT'); }
-    assert.ok(state==='gone'||state==='Z',`owned child still running: ${state}`);
+    // timeout waits for its own child, not the descendant's kernel exit state.
+    const deathObservationDeadline=performance.now()+1_000;
+    let state;
+    for (;;) {
+      try { state=fs.readFileSync(`/proc/${childPid}/stat`,'utf8').split(') ')[1].split(' ')[0]; }
+      catch(error) { assert.equal(error.code,'ENOENT'); state='gone'; }
+      if(state==='gone'||state==='Z'||performance.now()>=deathObservationDeadline)break;
+      await delay(10);
+    }
+    assert.ok(state==='gone'||state==='Z',`owned child still running after bounded observation: ${state}`);
   } finally {
     if(childPid)try {process.kill(childPid,'SIGKILL');}catch(error){if(error.code!=='ESRCH')throw error;}
     fs.rmSync(dir,{recursive:true,force:true});
