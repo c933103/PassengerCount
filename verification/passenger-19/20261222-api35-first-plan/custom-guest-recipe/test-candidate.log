@@ -1,0 +1,4 @@
+PASS: transformed exact harness syntax; altered input rejected
+PASS: both diagnostic lanes decode and distinguish equal measured plans; absent control fails closed
+PASS: exact install-through-GPS/process-fixture body unchanged; no SDK stock-image fallback
+PASS: real current-host missing KVM blocks CLI before source or app changes

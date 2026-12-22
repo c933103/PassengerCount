@@ -1,0 +1,10 @@
+Run https://github.com/c933103/PassengerCount/actions/runs/50482411899/job/155767135542
+2026-12-19T11:35:03.4692623Z HEAD is now at d8a2d4e Merge 08611419d180dc87f3f7cc5fecc18e5614219459 into 77fcc7685ceb4652c6089c14360fc166ebbe778d
+2026-12-19T11:37:26.0537982Z KVM_ACCESS_READY: device is readable/writable; emulator -accel-check still required
+2026-12-19T11:37:35.9341683Z SDK_IMAGE_ATTEMPT 1 of 3
+2026-12-19T11:42:21.8832271Z RACE_AUTOMATIC_RESTART_FAILED: target restart denied; use interleaved flag for trigger attribution
+2026-12-19T11:42:27.7951451Z ##[error]Process completed with exit code 1.
+2026-12-19T11:42:28.2435730Z KVM_ACCESS_READY: device is readable/writable; emulator -accel-check still required
+2026-12-19T11:42:29.0501447Z SDK_IMAGE_ATTEMPT 1 of 3
+2026-12-19T11:43:41.9754781Z RACE_AUTOMATIC_RESTART_FAILED: target restart denied; use interleaved flag for trigger attribution
+2026-12-19T11:45:09.6680808Z ##[error]Process completed with exit code 1.
