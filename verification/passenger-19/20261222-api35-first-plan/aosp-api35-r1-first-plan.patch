@@ -1,0 +1,76 @@
+--- a/services/core/java/com/android/server/am/ActiveServices.java
++++ b/services/core/java/com/android/server/am/ActiveServices.java
+@@ -5338,7 +5338,20 @@
+                 }
+             }
+ 
+-            if (isServiceRestartBackoffEnabledLocked(r.packageName)) {
++            // Optional diagnostic for a disposable guest, never an acceptance build.
++            final boolean capturePcFirstPlan = oldPosInRestarting == -1
++                    && "app.passengercount".equals(r.packageName)
++                    && "app.passengercount.TrackService".equals(r.name.getClassName())
++                    && android.os.SystemProperties.getBoolean("debug.pc19.firstplan", false);
++            final long pcBaseDelay = r.restartDelay;
++            final boolean restartBackoff = isServiceRestartBackoffEnabledLocked(r.packageName);
++            int pcMemFactor = -1;
++            boolean pcExtraEnabled = false;
++            long pcSelectedExtraMs = 0;
++            long pcSpacingMs = 0;
++            int pcQueueCount = 0;
++            long[] pcPendingTimes = null;
++            if (restartBackoff) {
+                 r.nextRestartTime = r.mEarliestRestartTime = now + r.restartDelay;
+ 
+                 if (inRestarting) {
+@@ -5346,17 +5359,33 @@
+                     mRestartingServices.remove(oldPosInRestarting);
+                     inRestarting = false;
+                 }
++                if (capturePcFirstPlan) {
++                    // Under the same AMS lock and before choosing the final timestamp.
++                    // The selected extra delay below is the value consumed by the plan.
++                    pcExtraEnabled = mAm.mConstants.mEnableExtraServiceRestartDelayOnMemPressure;
++                    pcMemFactor = mAm.mAppProfiler.getLastMemoryLevelLocked();
++                    pcSelectedExtraMs = pcExtraEnabled
++                            ? mAm.mConstants.mExtraServiceRestartDelayOnMemPressure[pcMemFactor] : 0;
++                    pcSpacingMs = mAm.mConstants.SERVICE_MIN_RESTART_TIME_BETWEEN;
++                    pcQueueCount = mRestartingServices.size();
++                    pcPendingTimes = new long[Math.min(pcQueueCount, 64)];
++                    for (int j = 0; j < pcPendingTimes.length; j++) {
++                        pcPendingTimes[j] = mRestartingServices.get(j).nextRestartTime;
++                    }
++                }
+                 if (mRestartingServices.isEmpty()) {
+                     // Apply the extra delay even if it's the only one in the list.
+-                    final long extraDelay = getExtraRestartTimeInBetweenLocked();
++                    final long extraDelay = capturePcFirstPlan
++                            ? pcSelectedExtraMs : getExtraRestartTimeInBetweenLocked();
+                     r.nextRestartTime = Math.max(now + extraDelay, r.nextRestartTime);
+                     r.restartDelay = r.nextRestartTime - now;
+                 } else {
+                     // Make sure that we don't end up restarting a bunch of services
+                     // all at the same time.
+                     boolean repeat;
+-                    final long restartTimeBetween = getExtraRestartTimeInBetweenLocked()
+-                            + mAm.mConstants.SERVICE_MIN_RESTART_TIME_BETWEEN;
++                    final long restartTimeBetween = capturePcFirstPlan
++                            ? pcSelectedExtraMs + pcSpacingMs : getExtraRestartTimeInBetweenLocked()
++                                    + mAm.mConstants.SERVICE_MIN_RESTART_TIME_BETWEEN;
+                     do {
+                         repeat = false;
+                         final long nextRestartTime = r.nextRestartTime;
+@@ -5381,6 +5410,14 @@
+                 // It's been forced to ignore the restart backoff, fix the delay here.
+                 r.restartDelay = mAm.mConstants.SERVICE_RESTART_DURATION;
+                 r.nextRestartTime = now + r.restartDelay;
++            }
++            if (capturePcFirstPlan) {
++                Slog.i(TAG, "PC19_FIRST_PLAN now=" + now + " base=" + pcBaseDelay
++                        + " backoff=" + restartBackoff + " mem=" + pcMemFactor
++                        + " enabled=" + pcExtraEnabled + " extra=" + pcSelectedExtraMs
++                        + " spacing=" + pcSpacingMs + " total=" + pcQueueCount
++                        + " queue=" + java.util.Arrays.toString(pcPendingTimes)
++                        + " next=" + r.nextRestartTime);
+             }
+         } else {
+             // Persistent processes are immediately restarted, so there is no

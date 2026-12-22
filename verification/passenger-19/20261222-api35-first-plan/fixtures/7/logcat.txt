@@ -1,0 +1,3 @@
+PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-race pid=120
+ActivityManager: Process app.passengercount:tracking (pid 120) has died:
+ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested

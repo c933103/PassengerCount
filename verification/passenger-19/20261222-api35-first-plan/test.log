@@ -1,0 +1,10 @@
+case 0: ('replayed', 1000, 1000, 1000)
+case 1: ('replayed', 20000, 20000, 1000)
+case 2: ('replayed', 20000, 1000, 20000)
+case 3: ('replayed', 1000, 1000, 1000)
+case 4: ('fixed-delay-backoff-disabled', 1000, None, None)
+case 5: ('unverified', None, None, None)
+case 6: ('replayed', 35000, 1000, 35000)
+case 7: ('unverified', None, None, None)
+case 8: ('replayed', 30000, 30000, 1000)
+PASS: 9 extracted Java scheduler parity cases and 5 malformed-trace rejection controls

@@ -1,0 +1,4 @@
+PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-race pid=120
+ActivityManager: Process app.passengercount:tracking (pid 120) has died:
+ActivityManager: PC19_FIRST_PLAN now=100000 base=1000 backoff=true mem=3 enabled=true extra=30000 spacing=10000 total=0 queue=[] next=130000
+ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 30000ms for start-requested
