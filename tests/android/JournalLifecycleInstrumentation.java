@@ -14,6 +14,7 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.ConsoleMessage;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -38,6 +39,7 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
     private MainActivity bridgeHost;
     private MainActivity.DeviceStorage bridge;
     private WebView web;
+    private final FixtureRendererGate fixtureRenderer = new FixtureRendererGate();
     private int assertions;
     private int interceptedRequests;
 
@@ -102,11 +104,19 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
             else if (phase.equals("verify-deleted")) verifyDeletedRestart();
             else throw new AssertionError("Unknown phase " + phase);
             check(interceptedRequests == 0, "test document made no network request");
-            main(() -> { web.destroy(); web=null; });
+            main(() -> {
+                fixtureRenderer.checkHealthy();
+                web.destroy(); web=null;
+            });
+            fixtureRenderer.checkHealthy();
             if (phase.equals("prepare-valid") || phase.equals("prepare-deleted") || phase.equals("prepare-race") || phase.equals("prepare-split")) {
                 // --no-restart completion detaches without force-stop. The shell
                 // verifies that detached state before this test-only SIGKILL.
                 new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    if (fixtureRenderer.failed()) {
+                        Log.e(TAG, "TEST_FIXTURE_RENDERER_GONE_CANCELLED_SYNTHETIC_KILL");
+                        return;
+                    }
                     if (phase.equals("prepare-race")) {
                         // Explicit all-package-processes-absent negative control.
                         // Same-UID normal process kill; no force-stop or policy exemption.
@@ -122,6 +132,7 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
                     Process.killProcess(Process.myPid());
                 }, 8000);
             }
+            fixtureRenderer.checkHealthy();
             result.putString("stream", "PHASE_PASS " + phase + " assertions=" + assertions + " pid=" + Process.myPid() + "\n");
             result.putInt("assertions", assertions);
             if (uiPhase) Log.i(TAG, result.getString("stream"));
@@ -244,6 +255,20 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
                 @Override public void onPageFinished(WebView view, String url) {
                     Log.i(TAG, "TEST_PAGE_FINISHED " + url);
                 }
+                @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    // This is the isolated test fixture, not a production WebView.
+                    // Keep the process alive to return a failed phase, never recreate
+                    // the renderer or resume the interrupted acceptance scenario.
+                    String failure = fixtureRenderer.fail(detail.didCrash(), detail.rendererPriorityAtExit());
+                    Log.e(TAG, failure);
+                    if (web == view) web = null;
+                    try {
+                        view.destroy();
+                    } catch (RuntimeException teardown) {
+                        Log.e(TAG, "TEST_FIXTURE_RENDERER_TEARDOWN_ERROR", teardown);
+                    }
+                    return true;
+                }
             });
             web.loadUrl(fixtureUrl);
         });
@@ -251,10 +276,17 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
             await("exact packaged modules and fresh local catalogue loaded",
                 () -> "true".equals(js("window.fixtureReady===true")), 45000);
         } catch (Throwable problem) {
-            // Report why the fixture is not ready; preserve the assertion.
-            Log.e(TAG, "TEST_WEB_BOOTSTRAP_STATE " + js(
-                "JSON.stringify({href:location.href,stage:window.fixtureStage||'not-started',"
-                + "ready:window.fixtureReady===true,hasIndexedDb:!!window.indexedDB})"));
+            // Never query the dead renderer or replace the first failure with a
+            // secondary diagnostic timeout. No retry can turn this phase into PASS.
+            if (!fixtureRenderer.failed()) {
+                try {
+                    Log.e(TAG, "TEST_WEB_BOOTSTRAP_STATE " + js(
+                        "JSON.stringify({href:location.href,stage:window.fixtureStage||'not-started',"
+                        + "ready:window.fixtureReady===true,hasIndexedDb:!!window.indexedDB})"));
+                } catch (Throwable diagnosticFailure) {
+                    if (diagnosticFailure != problem) problem.addSuppressed(diagnosticFailure);
+                }
+            }
             throw problem;
         }
     }
@@ -834,8 +866,33 @@ public class JournalLifecycleInstrumentation extends Instrumentation {
     private boolean accepts(Object control,Object request) throws Exception { return (Boolean) TargetAccess.call(control, "accepts", request); }
     private String serviceString(String name) throws Exception { return (String) TargetAccess.staticField(TrackService.class, name); }
     private void main(Work work) throws Exception { AtomicReference<Throwable> error=new AtomicReference<>();runOnMainSync(()->{try{work.run();}catch(Throwable e){error.set(e);}});if(error.get()!=null)throw new Exception(error.get()); }
-    private String js(String script) throws Exception { CountDownLatch done=new CountDownLatch(1);AtomicReference<String> value=new AtomicReference<>();main(()->web.evaluateJavascript(script,v->{value.set(v);done.countDown();}));if(!done.await(10,TimeUnit.SECONDS))throw new AssertionError("WebView callback timed out");return value.get(); }
-    private void await(String label,Condition condition,long ms) throws Exception { long end=SystemClock.elapsedRealtime()+ms;while(SystemClock.elapsedRealtime()<end){if(condition.get()){check(true,label);return;}SystemClock.sleep(100);}throw new AssertionError("Timed out: "+label); }
+    private String js(String script) throws Exception {
+        CountDownLatch done = fixtureRenderer.begin();
+        AtomicReference<String> value = new AtomicReference<>();
+        try {
+            main(() -> {
+                fixtureRenderer.checkHealthy();
+                web.evaluateJavascript(script, v -> { value.set(v); done.countDown(); });
+            });
+            boolean completed = done.await(10, TimeUnit.SECONDS);
+            // A crash wakes the latch but is never a successful JS callback.
+            fixtureRenderer.checkHealthy();
+            if (!completed) throw new AssertionError("WebView callback timed out");
+            return value.get();
+        } finally {
+            fixtureRenderer.finish(done);
+        }
+    }
+    private void await(String label, Condition condition, long ms) throws Exception {
+        long end = SystemClock.elapsedRealtime() + ms;
+        while (SystemClock.elapsedRealtime() < end) {
+            fixtureRenderer.checkHealthy();
+            if (condition.get()) { fixtureRenderer.checkHealthy(); check(true,label); return; }
+            SystemClock.sleep(100);
+        }
+        fixtureRenderer.checkHealthy();
+        throw new AssertionError("Timed out: " + label);
+    }
     private void check(boolean pass,String label) { if(!pass)throw new AssertionError(label);assertions++;Log.i(TAG,"PASS "+label); }
     private void event(String type,JSONObject data) { Log.i(TAG,type+" "+data);Bundle b=new Bundle();b.putString("stream",type+" "+data+"\n");sendStatus(1,b); }
     private void evidence(String scenario,String a,String b) throws Exception { event("evidence",new JSONObject().put("scenario",scenario).put("pid",Process.myPid()).put("aExists",journal(a).exists()).put("aHash",journal(a).isFile()?hash(journal(a)):JSONObject.NULL).put("bHash",b==null?JSONObject.NULL:hash(journal(b))).put("workspace",new JSONObject(bridge.get(KEY))).put("tracking",new JSONObject(target.getSharedPreferences("tracking",0).getAll()))); }

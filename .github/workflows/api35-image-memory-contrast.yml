@@ -1,4 +1,4 @@
-name: PassengerCount API35 stock image memory contrast (diagnostic)
+name: PassengerCount API35 stock image memory contrast – fail-closed renderer diagnostic
 on:
   push:
     branches: [diagnostic/passenger19-api35-image-memory-contrast-20261223]
@@ -20,11 +20,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = db41e925eb55f249cb9c6d469ce4aeffeac723ba
-          diff -u <(printf '%s\n' .github/workflows/api35-image-memory-contrast.yml scripts/prepare-api35-image-memory-contrast.py tests/test-api35-image-memory-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = f1fe884ca2dbb4ce797adcc55a83644b3a107ab8
+          diff -u <(printf '%s\n' tests/android/FixtureRendererGate.java tests/android/JournalLifecycleInstrumentation.java tests/android-host/FixtureRendererGateTest.java verification/api35/20261223-2030-renderer-gone/host-test.log .github/workflows/api35-image-memory-contrast.yml verification/api35/20261223-2030-renderer-gone/README.md | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
           test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
           python3 tests/test-api35-image-memory-contrast.py
+          out="$(mktemp -d)"
+          javac -encoding UTF-8 -source 8 -target 8 -d "$out" tests/android/FixtureRendererGate.java tests/android-host/FixtureRendererGateTest.java
+          java -cp "$out" app.passengercount.FixtureRendererGateTest
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -84,8 +87,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = db41e925eb55f249cb9c6d469ce4aeffeac723ba
-          diff -u <(printf '%s\n' .github/workflows/api35-image-memory-contrast.yml scripts/prepare-api35-image-memory-contrast.py tests/test-api35-image-memory-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = f1fe884ca2dbb4ce797adcc55a83644b3a107ab8
+          diff -u <(printf '%s\n' tests/android/FixtureRendererGate.java tests/android/JournalLifecycleInstrumentation.java tests/android-host/FixtureRendererGateTest.java verification/api35/20261223-2030-renderer-gone/host-test.log .github/workflows/api35-image-memory-contrast.yml verification/api35/20261223-2030-renderer-gone/README.md | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
           test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
           python3 tests/test-api35-image-memory-contrast.py
