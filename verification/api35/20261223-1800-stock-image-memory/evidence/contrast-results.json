@@ -1,0 +1,349 @@
+{
+  "17690634203": {
+    "artifact_id": 17690634203,
+    "variant": "google-apis",
+    "sha256": "4b34705ab5422a83f71c3c365c97676b450e7f2e1541f3b8f430f3bdc95fbae0",
+    "bytes": 89395926,
+    "members": 376,
+    "image": {
+      "variant": "google-apis",
+      "package": "system-images;android-35;google_apis;x86_64",
+      "revision": "9",
+      "packageXmlSha256": "c00c7fa7dd1587d93921b4b43a02799dfdd101a9488bed485e284dacd4ad95e6",
+      "sourcePropertiesSha256": "809a6f5103c048607257f03f18e22dd740137e9009c99d4a496de846b6ee3412",
+      "systemImageBytes": 3576692736,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "pagesize": 4096,
+    "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+    "emulator_ram_log": [
+      "INFO         | Increasing RAM size to 2560MB"
+    ],
+    "service_only": {
+      "outcome": "foreground-restored",
+      "log_path": "service-only-race/race-observation.QNYNTj/logcat.txt",
+      "log_sha256": "42dec58f9ea62c4142d8afca748edd323969f4eab9abeab0433f904df906b3fb",
+      "service_path": "service-only-race/race-observation.QNYNTj/services.txt",
+      "service_sha256": "cb674184f1ef0fd012ba5309c1104b285834c5aae10b4669092ee1e261469059",
+      "before_service_sha256": "c70723363506577fc8535b1dfd2db0f36a99584d6f6b0053024767a32e2dd29e",
+      "before": [
+        "  * ServiceRecord{441dad7 u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    mAllowWiu_noBinding=PROC_STATE_TOP",
+        "    mAllowStart_noBinding=PROC_STATE_TOP",
+        "    startForegroundCount=1",
+        "    isForeground=true foregroundId=19 types=0x00000008 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)",
+        "    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1"
+      ],
+      "end": [
+        "  * ServiceRecord{441dad7 u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    mAllowWiu_noBinding=PROC_STATE_TOP",
+        "    mAllowStart_noBinding=PROC_STATE_TOP",
+        "    isForeground=true foregroundId=19 types=0x00000008 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)"
+      ],
+      "lines": {
+        "marker": {
+          "line0": 80418,
+          "text": "12-23 17:54:56.573  6106  6106 I PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-split pid=6106"
+        },
+        "death": {
+          "line0": 80420,
+          "text": "12-23 17:54:56.592   555  1850 I ActivityManager: Process app.passengercount:tracking (pid 6106) has died: prcp FGS "
+        },
+        "scheduled": {
+          "line0": 80421,
+          "text": "12-23 17:54:56.593   555  1850 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested"
+        },
+        "entering": {
+          "line0": 80457,
+          "text": "12-23 17:54:56.953  6393  6393 I PassengerRaceTrigger: RACE_TRIGGER_ENTER pid=6393 uid=10210"
+        },
+        "promoted": {
+          "line0": 80459,
+          "text": "12-23 17:54:56.958  6393  6393 I PassengerRaceTrigger: RACE_TRIGGER_FOREGROUND pid=6393 uid=10210"
+        },
+        "start": {
+          "line0": 80466,
+          "text": "12-23 17:54:57.607   555   591 I ActivityManager: Start proc 6628:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+        }
+      },
+      "full_uid_death_events": [],
+      "plan_ms": 1000,
+      "actual_schedule_to_recreation_ms": 1014,
+      "trigger_after_schedule_ms": 366,
+      "target_replans_between_schedule_and_recreation": []
+    },
+    "full": {
+      "outcome": "automatic-restart-denied",
+      "log_path": "race-observation.RRbm6i/logcat.txt",
+      "log_sha256": "7bc7589f2389b2e210111db6b5b3a658be8d9798460e15f5cae8ba662c8a9ad4",
+      "service_path": "race-observation.RRbm6i/services.txt",
+      "service_sha256": "5382bfbb34c9629949f824ff876ce8255e0c0ca36f75c1fd931ac341463a1aad",
+      "before_service_sha256": "6178b46ea2cee4c8e2407270369b0aed1193c167727f6f4339b7f0818318800c",
+      "before": [
+        "  * ServiceRecord{e3cb891 u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    mAllowWiu_noBinding=PROC_STATE_TOP",
+        "    mAllowStart_noBinding=PROC_STATE_TOP",
+        "    startForegroundCount=1",
+        "    isForeground=true foregroundId=19 types=0x00000008 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)",
+        "    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1"
+      ],
+      "end": [],
+      "lines": {
+        "marker": {
+          "line0": 81286,
+          "text": "12-23 17:55:17.742  6628  6628 I PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-race pid=6628"
+        },
+        "death": {
+          "line0": 81288,
+          "text": "12-23 17:55:17.751   555  1427 I ActivityManager: Process app.passengercount:tracking (pid 6628) has died: prcp FGS "
+        },
+        "scheduled": {
+          "line0": 81289,
+          "text": "12-23 17:55:17.752   555  1427 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested"
+        },
+        "entering": {
+          "line0": 81345,
+          "text": "12-23 17:55:18.320  6393  6393 I PassengerRaceTrigger: RACE_TRIGGER_ENTER pid=6393 uid=10210"
+        },
+        "promoted": {
+          "line0": 81347,
+          "text": "12-23 17:55:18.323  6393  6393 I PassengerRaceTrigger: RACE_TRIGGER_FOREGROUND pid=6393 uid=10210"
+        },
+        "start": {
+          "line0": 81351,
+          "text": "12-23 17:55:18.759   555   591 I ActivityManager: Start proc 6873:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+        },
+        "denied": {
+          "line0": 81366,
+          "text": "12-23 17:55:18.799   555   645 W ActivityManager: Service.startForeground() not allowed due to mAllowStartForeground false: service app.passengercount/.TrackService"
+        },
+        "interruption_log": {
+          "line0": 81368,
+          "text": "12-23 17:55:18.802  6873  6873 E PassengerTrack: Background tracking restart denied; interruption saved; reopen the active survey"
+        }
+      },
+      "full_uid_death_events": [
+        {
+          "line0": 81293,
+          "text": "12-23 17:55:17.762   555   645 I ActivityManager: Process app.passengercount (pid 6415) has died: prev LAST"
+        },
+        {
+          "line0": 81300,
+          "text": "12-23 17:55:17.764   555   579 D DisplayManagerService: Drop pending events for gone uid 10209"
+        }
+      ],
+      "plan_ms": 1000,
+      "actual_schedule_to_recreation_ms": 1007,
+      "trigger_after_schedule_ms": 571,
+      "target_replans_between_schedule_and_recreation": []
+    }
+  },
+  "17691820890": {
+    "artifact_id": 17691820890,
+    "variant": "aosp-default",
+    "sha256": "738eb7396088825ceb20b9277d695b161fc843b1cde40b1b1524ace9d1fd7ecf",
+    "bytes": 75940763,
+    "members": 396,
+    "image": {
+      "variant": "aosp-default",
+      "package": "system-images;android-35;default;x86_64",
+      "revision": "2",
+      "packageXmlSha256": "dfd6f307a2d3df95e069de68294b6776ebb90e63af48d5dd0cad90ff3ba432ee",
+      "sourcePropertiesSha256": "98d57aac1a56bdff21e948a44332774d7f2127dc28fa413a85ad96bfb81cb7cb",
+      "systemImageBytes": 1622147072,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "pagesize": 4096,
+    "fingerprint": "Android/sdk_phone64_x86_64/emu64x:15/AE3A.240806.019/12368160:userdebug/test-keys",
+    "emulator_ram_log": [
+      "INFO         | Increasing RAM size to 2560MB"
+    ],
+    "service_only": {
+      "outcome": "foreground-restored",
+      "log_path": "service-only-race/race-observation.GOfZVV/logcat.txt",
+      "log_sha256": "050e135f630617fe52e223e5fea91e930a417ecd51e632ed3a8f1774c5b2517a",
+      "service_path": "service-only-race/race-observation.GOfZVV/services.txt",
+      "service_sha256": "4f89bbc28dce67c758baa615c5d65c26c0a5d02b6733bca4b750d34ec08d8e39",
+      "before_service_sha256": "83edebab42effa96e1ad74df74db18b72cfb8b63bcadbd9942d529c2170fe630",
+      "before": [
+        "  * ServiceRecord{7144dc4 u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    mAllowWiu_noBinding=PROC_STATE_TOP",
+        "    mAllowStart_noBinding=PROC_STATE_TOP",
+        "    startForegroundCount=1",
+        "    isForeground=true foregroundId=19 types=0x00000008 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)",
+        "    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1"
+      ],
+      "end": [
+        "  * ServiceRecord{7144dc4 u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    mAllowWiu_noBinding=PROC_STATE_TOP",
+        "    mAllowStart_noBinding=PROC_STATE_TOP",
+        "    isForeground=true foregroundId=19 types=0x00000008 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)"
+      ],
+      "lines": {
+        "marker": {
+          "line0": 31341,
+          "text": "12-23 17:54:04.656  4337  4337 I PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-split pid=4337"
+        },
+        "death": {
+          "line0": 31343,
+          "text": "12-23 17:54:04.684   550  1606 I ActivityManager: Process app.passengercount:tracking (pid 4337) has died: prcp FGS "
+        },
+        "scheduled": {
+          "line0": 31344,
+          "text": "12-23 17:54:04.686   550  1606 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested"
+        },
+        "entering": {
+          "line0": 31355,
+          "text": "12-23 17:54:04.850  4627  4627 I PassengerRaceTrigger: RACE_TRIGGER_ENTER pid=4627 uid=10149"
+        },
+        "promoted": {
+          "line0": 31357,
+          "text": "12-23 17:54:04.853  4627  4627 I PassengerRaceTrigger: RACE_TRIGGER_FOREGROUND pid=4627 uid=10149"
+        },
+        "start": {
+          "line0": 31367,
+          "text": "12-23 17:54:05.693   550   580 I ActivityManager: Start proc 4902:app.passengercount:tracking/u0a148 for service {app.passengercount/app.passengercount.TrackService}"
+        }
+      },
+      "full_uid_death_events": [],
+      "plan_ms": 1000,
+      "actual_schedule_to_recreation_ms": 1007,
+      "trigger_after_schedule_ms": 168,
+      "target_replans_between_schedule_and_recreation": []
+    },
+    "full": {
+      "outcome": "automatic-restart-denied",
+      "log_path": "race-observation.Ki9DeG/logcat.txt",
+      "log_sha256": "b10640531868329eb6cd1285fdced56c36e939c4ae962c7453c82cd6675bb99e",
+      "service_path": "race-observation.Ki9DeG/services.txt",
+      "service_sha256": "78a8266ec3b6eb0ec04ee298b0a7818e1dac6914a1b751441abfedc71cd00237",
+      "before_service_sha256": "21b950266577598db06afc608d9cba60089bc52b6815b1df06028f404a04ef88",
+      "before": [
+        "  * ServiceRecord{45067be u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    mAllowWiu_noBinding=PROC_STATE_TOP",
+        "    mAllowStart_noBinding=PROC_STATE_TOP",
+        "    startForegroundCount=1",
+        "    isForeground=true foregroundId=19 types=0x00000008 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)",
+        "    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1"
+      ],
+      "end": [],
+      "lines": {
+        "marker": {
+          "line0": 31897,
+          "text": "12-23 17:54:25.282  4902  4902 I PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-race pid=4902"
+        },
+        "death": {
+          "line0": 31909,
+          "text": "12-23 17:54:25.306   550  1174 I ActivityManager: Process app.passengercount:tracking (pid 4902) has died: prcp FGS "
+        },
+        "scheduled": {
+          "line0": 31911,
+          "text": "12-23 17:54:25.306   550  1174 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested"
+        },
+        "entering": {
+          "line0": 31940,
+          "text": "12-23 17:54:25.664  4627  4627 I PassengerRaceTrigger: RACE_TRIGGER_ENTER pid=4627 uid=10149"
+        },
+        "promoted": {
+          "line0": 31942,
+          "text": "12-23 17:54:25.668  4627  4627 I PassengerRaceTrigger: RACE_TRIGGER_FOREGROUND pid=4627 uid=10149"
+        },
+        "start": {
+          "line0": 31947,
+          "text": "12-23 17:54:26.315   550   580 I ActivityManager: Start proc 5177:app.passengercount:tracking/u0a148 for service {app.passengercount/app.passengercount.TrackService}"
+        },
+        "denied": {
+          "line0": 31963,
+          "text": "12-23 17:54:26.360   550  1606 W ActivityManager: Service.startForeground() not allowed due to mAllowStartForeground false: service app.passengercount/.TrackService"
+        },
+        "interruption_log": {
+          "line0": 31964,
+          "text": "12-23 17:54:26.363  5177  5177 E PassengerTrack: Background tracking restart denied; interruption saved; reopen the active survey"
+        }
+      },
+      "full_uid_death_events": [
+        {
+          "line0": 31900,
+          "text": "12-23 17:54:25.301   550  2380 I ActivityManager: Process app.passengercount (pid 4648) has died: prev LAST"
+        },
+        {
+          "line0": 31912,
+          "text": "12-23 17:54:25.307   550   570 D DisplayManagerService: Drop pending events for gone uid 10148"
+        }
+      ],
+      "plan_ms": 1000,
+      "actual_schedule_to_recreation_ms": 1008,
+      "trigger_after_schedule_ms": 362,
+      "target_replans_between_schedule_and_recreation": []
+    }
+  },
+  "17690529455": {
+    "artifact_id": 17690529455,
+    "variant": "google-play",
+    "sha256": "d25e077f94c25dfa70ff12460c214887f88d6d70872e41d4be9f4473b5e6e370",
+    "bytes": 71673533,
+    "members": 242,
+    "image": {
+      "variant": "google-play",
+      "package": "system-images;android-35;google_apis_playstore;x86_64",
+      "revision": "9",
+      "packageXmlSha256": "a095ffb49aa35a310473c11700b3bb10b0bfb920238e22093bbad7c37076567a",
+      "sourcePropertiesSha256": "8b31e5fa5e235ea5779fd5f41611430d6ae9b916cc28135dd2566d271ea3fdc9",
+      "systemImageBytes": 2154823680,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "pagesize": 4096,
+    "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.036/12592187:user/release-keys",
+    "emulator_ram_log": [
+      "INFO         | Increasing RAM size to 2560MB"
+    ],
+    "ui_startup_failure": {
+      "line0": 80062,
+      "text": "12-23 17:54:34.212  6749  6766 E PassengerJournalTest: java.lang.AssertionError: Timed out: real visible UI Home finished native startup"
+    }
+  },
+  "17690756969": {
+    "artifact_id": 17690756969,
+    "variant": "google-apis-16k",
+    "sha256": "3f8c669549543625569a37edcb4a16029823c42b301bd4cbb29e7eb3bece5302",
+    "bytes": 65333401,
+    "members": 167,
+    "image": {
+      "variant": "google-apis-16k",
+      "package": "system-images;android-35;google_apis_ps16k;x86_64",
+      "revision": "5",
+      "packageXmlSha256": "0b27beb4f4ce1d0f3b20c1ca8077c611819a60a947658df4aa533e6c84d1c700",
+      "sourcePropertiesSha256": "ed5a16eb74b8bc0e58c938eb9d3159a986855e3aebbd53f79a3273962630f663",
+      "systemImageBytes": 3891265536,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "pagesize": 16384,
+    "fingerprint": "google/sdk_gphone16k_x86_64/emu64xa16k:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+    "emulator_ram_log": [
+      "INFO         | Increasing RAM size to 2560MB"
+    ],
+    "target_lmk_kills": [
+      {
+        "line0": 35246,
+        "text": "12-23 17:51:48.223   155   155 I lowmemorykiller: Kill 'app.passengercount' (3176), uid 10207, oom_score_adj 0 to free 214736kB rss, 0kB swap; reason: min watermark is breached even after kill"
+      },
+      {
+        "line0": 35431,
+        "text": "12-23 17:51:48.543   155   155 I lowmemorykiller: Kill 'app.passengercount:tracking' (3608), uid 10207, oom_score_adj 905 to free 109372kB rss, 0kB swap; reason: low watermark is breached"
+      }
+    ],
+    "instrumentation_exception": {
+      "line0": 35684,
+      "text": "12-23 17:51:48.977   564  1787 E ActivityManager: java.lang.NullPointerException: Attempt to invoke virtual method 'void com.android.server.am.ProcessRecord.setActiveInstrumentation(com.android.server.am.ActiveInstrumentation)' on a null object reference"
+    }
+  },
+  "17690792527": {
+    "artifact_id": 17690792527,
+    "variant": "shared-apks",
+    "sha256": "c1c7592988ecc66fe20aa03f6958a943c76ceabef60f23910ee76d4c560bfb8c",
+    "bytes": 1482431,
+    "members": 3,
+    "app_sha256": "da12d4c57dc270d3e6c15f44c49b317dae5ee71faa82b272fcd47686b723f4b4",
+    "test_sha256": "5a9bb31d5817ed4cb0128a07fc66c823332623804eb854a288cea23008a8125b"
+  }
+}

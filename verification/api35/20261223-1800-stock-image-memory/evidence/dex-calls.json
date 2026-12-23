@@ -1,0 +1,112 @@
+{
+  "17690634203": {
+    "services_jar_sha256": "1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6",
+    "calls": [
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2acf24] com.android.server.am.ActiveServices.bringDownServiceLocked:(Lcom/android/server/am/ServiceRecord;Z)V",
+        "instruction": "2ad470: 7402 495f 1200                         |029e: invoke-virtual/range {v18, v19}, Lcom/android/server/am/ActiveServices;.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V // method@5f49"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b05e0] com.android.server.am.ActiveServices.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V",
+        "instruction": "2b05f0: 6e10 6277 0100                         |0000: invoke-virtual {v1}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowWiu:()V // method@7762"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b05e0] com.android.server.am.ActiveServices.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V",
+        "instruction": "2b05f6: 6e10 6177 0100                         |0003: invoke-virtual {v1}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowStart:()V // method@7761"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1344] com.android.server.am.ActiveServices.setFgsRestrictionLocked:(Ljava/lang/String;IILandroid/content/Intent;Lcom/android/server/am/ServiceRecord;ILandroid/app/BackgroundStartPrivileges;ZZ)V",
+        "instruction": "2b13d8: 5991 fa3b                              |0042: iput v1, v9, Lcom/android/server/am/ServiceRecord;.mAllowStart_noBinding:I // field@3bfa"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1420] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b1846: 7401 6177 3200                         |020b: invoke-virtual/range {v50}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowStart:()V // method@7761"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1420] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b1978: 7401 6177 3200                         |02a4: invoke-virtual/range {v50}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowStart:()V // method@7761"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1420] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b1b9e: 7402 495f 3100                         |03b7: invoke-virtual/range {v49, v50}, Lcom/android/server/am/ActiveServices;.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V // method@5f49"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1420] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b24e0: 7402 495f 3100                         |0858: invoke-virtual/range {v49, v50}, Lcom/android/server/am/ActiveServices;.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V // method@5f49"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "359df8] com.android.server.am.ServiceRecord.<init>:(Lcom/android/server/am/ActivityManagerService;Landroid/content/ComponentName;Landroid/content/ComponentName;Ljava/lang/String;ILandroid/content/Intent$FilterComparison;Landroid/content/pm/ServiceInfo;ZLjava/lang/Runnable;Ljava/lang/String;ILjava/lang/String;Z)V",
+        "instruction": "359e5a: 5903 fa3b                              |0029: iput v3, v0, Lcom/android/server/am/ServiceRecord;.mAllowStart_noBinding:I // field@3bfa"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "35a0e4] com.android.server.am.ServiceRecord.clearFgsAllowStart:()V",
+        "instruction": "35a0f6: 5910 fa3b                              |0001: iput v0, v1, Lcom/android/server/am/ServiceRecord;.mAllowStart_noBinding:I // field@3bfa"
+      }
+    ]
+  },
+  "17691820890": {
+    "services_jar_sha256": "1a921dbd3fe1751aeea0763ec04879986a56e4a0f4a84f00a40b5c1961214df3",
+    "calls": [
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2acf08] com.android.server.am.ActiveServices.bringDownServiceLocked:(Lcom/android/server/am/ServiceRecord;Z)V",
+        "instruction": "2ad454: 7402 495f 1200                         |029e: invoke-virtual/range {v18, v19}, Lcom/android/server/am/ActiveServices;.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V // method@5f49"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b05c4] com.android.server.am.ActiveServices.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V",
+        "instruction": "2b05d4: 6e10 6277 0100                         |0000: invoke-virtual {v1}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowWiu:()V // method@7762"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b05c4] com.android.server.am.ActiveServices.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V",
+        "instruction": "2b05da: 6e10 6177 0100                         |0003: invoke-virtual {v1}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowStart:()V // method@7761"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1328] com.android.server.am.ActiveServices.setFgsRestrictionLocked:(Ljava/lang/String;IILandroid/content/Intent;Lcom/android/server/am/ServiceRecord;ILandroid/app/BackgroundStartPrivileges;ZZ)V",
+        "instruction": "2b13bc: 5991 fa3b                              |0042: iput v1, v9, Lcom/android/server/am/ServiceRecord;.mAllowStart_noBinding:I // field@3bfa"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1404] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b182a: 7401 6177 3200                         |020b: invoke-virtual/range {v50}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowStart:()V // method@7761"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1404] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b195c: 7401 6177 3200                         |02a4: invoke-virtual/range {v50}, Lcom/android/server/am/ServiceRecord;.clearFgsAllowStart:()V // method@7761"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1404] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b1b82: 7402 495f 3100                         |03b7: invoke-virtual/range {v49, v50}, Lcom/android/server/am/ActiveServices;.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V // method@5f49"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "2b1404] com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V",
+        "instruction": "2b24c4: 7402 495f 3100                         |0858: invoke-virtual/range {v49, v50}, Lcom/android/server/am/ActiveServices;.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V // method@5f49"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "359ddc] com.android.server.am.ServiceRecord.<init>:(Lcom/android/server/am/ActivityManagerService;Landroid/content/ComponentName;Landroid/content/ComponentName;Ljava/lang/String;ILandroid/content/Intent$FilterComparison;Landroid/content/pm/ServiceInfo;ZLjava/lang/Runnable;Ljava/lang/String;ILjava/lang/String;Z)V",
+        "instruction": "359e3e: 5903 fa3b                              |0029: iput v3, v0, Lcom/android/server/am/ServiceRecord;.mAllowStart_noBinding:I // field@3bfa"
+      },
+      {
+        "file": "classes.dex-dexdump.stdout",
+        "method": "35a0c8] com.android.server.am.ServiceRecord.clearFgsAllowStart:()V",
+        "instruction": "35a0da: 5910 fa3b                              |0001: iput v0, v1, Lcom/android/server/am/ServiceRecord;.mAllowStart_noBinding:I // field@3bfa"
+      }
+    ]
+  }
+}

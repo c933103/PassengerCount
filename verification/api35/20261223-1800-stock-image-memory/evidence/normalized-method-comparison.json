@@ -1,0 +1,92 @@
+{
+  "com.android.server.am.ActiveServices$ServiceMap.handleMessage:(Landroid/os/Message;)V": {
+    "instructions": 35,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "c902e5343406eef089cd989aae0d33b76df3be4782c0a1ac08a9496775cb203a",
+    "normalized_sha256_aosp": "c902e5343406eef089cd989aae0d33b76df3be4782c0a1ac08a9496775cb203a"
+  },
+  "com.android.server.am.ActiveServices.isForegroundServiceAllowedInBackgroundRestricted:(ILjava/lang/String;)Z": {
+    "instructions": 15,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "fc0f1c64532338f2fd994c06cf38dda713c593ce1f5f32f64f283c7d094f4657",
+    "normalized_sha256_aosp": "fc0f1c64532338f2fd994c06cf38dda713c593ce1f5f32f64f283c7d094f4657"
+  },
+  "com.android.server.am.ActiveServices.isForegroundServiceAllowedInBackgroundRestricted:(Lcom/android/server/am/ProcessRecord;)Z": {
+    "instructions": 27,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "0a088defae2a1fe8d36b9b9ec937f9fc2d9dd9011437c81390089e282db6c341",
+    "normalized_sha256_aosp": "0a088defae2a1fe8d36b9b9ec937f9fc2d9dd9011437c81390089e282db6c341"
+  },
+  "com.android.server.am.ActiveServices.killServicesLocked:(Lcom/android/server/am/ProcessRecord;Z)V": {
+    "instructions": 346,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "c454768fe5856d237748b8974a6b6977f7e5521503d18c1cc13e1fa61048e9ca",
+    "normalized_sha256_aosp": "c454768fe5856d237748b8974a6b6977f7e5521503d18c1cc13e1fa61048e9ca"
+  },
+  "com.android.server.am.ActiveServices.requestUpdateActiveForegroundAppsLocked:(Lcom/android/server/am/ActiveServices$ServiceMap;J)V": {
+    "instructions": 18,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "67c5fb3d3a7c21b753c8e0d18dd6ef32b2784806d1c907f4baa03ed099baf27c",
+    "normalized_sha256_aosp": "67c5fb3d3a7c21b753c8e0d18dd6ef32b2784806d1c907f4baa03ed099baf27c"
+  },
+  "com.android.server.am.ActiveServices.resetFgsRestrictionLocked:(Lcom/android/server/am/ServiceRecord;)V": {
+    "instructions": 11,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "37e72e41ff9b50bb8f51f6a59b7f4c6be5b9f85fb347b4dd96fddc839e813d73",
+    "normalized_sha256_aosp": "37e72e41ff9b50bb8f51f6a59b7f4c6be5b9f85fb347b4dd96fddc839e813d73"
+  },
+  "com.android.server.am.ActiveServices.scheduleServiceRestartLocked:(Lcom/android/server/am/ServiceRecord;Z)Z": {
+    "instructions": 327,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "7952814d8960308e6d742d5def5f090d727f6b254ac6af215323bf6cbe642562",
+    "normalized_sha256_aosp": "7952814d8960308e6d742d5def5f090d727f6b254ac6af215323bf6cbe642562"
+  },
+  "com.android.server.am.ActiveServices.setFgsRestrictionLocked:(Ljava/lang/String;IILandroid/content/Intent;Lcom/android/server/am/ServiceRecord;ILandroid/app/BackgroundStartPrivileges;Z)V": {
+    "instructions": 12,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "e25ca2d24c568bab8b44f1173e8ae23f377dfd6445080bf1b72aafcfae1a5458",
+    "normalized_sha256_aosp": "e25ca2d24c568bab8b44f1173e8ae23f377dfd6445080bf1b72aafcfae1a5458"
+  },
+  "com.android.server.am.ActiveServices.setFgsRestrictionLocked:(Ljava/lang/String;IILandroid/content/Intent;Lcom/android/server/am/ServiceRecord;ILandroid/app/BackgroundStartPrivileges;ZZ)V": {
+    "instructions": 61,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "109a0376043b212cda70e82eb2b8ee2f2ee5357f1d6b8120aae80677d2ee7874",
+    "normalized_sha256_aosp": "109a0376043b212cda70e82eb2b8ee2f2ee5357f1d6b8120aae80677d2ee7874"
+  },
+  "com.android.server.am.ActiveServices.setServiceForegroundInnerLocked:(Lcom/android/server/am/ServiceRecord;ILandroid/app/Notification;III)V": {
+    "instructions": 1128,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "c430756f02dbeafbcfa7b580502926e216827a62bf047e1db5e9d82803e1a3db",
+    "normalized_sha256_aosp": "c430756f02dbeafbcfa7b580502926e216827a62bf047e1db5e9d82803e1a3db"
+  },
+  "com.android.server.am.ActiveServices.stopAllForegroundServicesLocked:(ILjava/lang/String;)V": {
+    "instructions": 53,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "03d34ebf4e13d388a36f5ad08a7a0ba6e43c628efd4c44134d0cb139b1fc5164",
+    "normalized_sha256_aosp": "03d34ebf4e13d388a36f5ad08a7a0ba6e43c628efd4c44134d0cb139b1fc5164"
+  },
+  "com.android.server.am.ActiveServices.updateForegroundApps:(Lcom/android/server/am/ActiveServices$ServiceMap;)V": {
+    "instructions": 87,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "115a35546257b406f4b670b13b260cb9ff19a7904c830a185b550c8fd1afd98e",
+    "normalized_sha256_aosp": "115a35546257b406f4b670b13b260cb9ff19a7904c830a185b550c8fd1afd98e"
+  },
+  "com.android.server.am.ServiceRecord.clearFgsAllowStart:()V": {
+    "instructions": 5,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "2a01f24bd1deaa6729e6b70254d2720f02f06962543554b4ad4071c1646334f3",
+    "normalized_sha256_aosp": "2a01f24bd1deaa6729e6b70254d2720f02f06962543554b4ad4071c1646334f3"
+  },
+  "com.android.server.am.ServiceRecord.clearFgsAllowWiu:()V": {
+    "instructions": 5,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "f6fb9bee198b03ee23f3b82af6591ccfb021211b483c1e30369bbe4738a9505d",
+    "normalized_sha256_aosp": "f6fb9bee198b03ee23f3b82af6591ccfb021211b483c1e30369bbe4738a9505d"
+  },
+  "com.android.server.am.ServiceRecord.setProcess:(Lcom/android/server/am/ProcessRecord;Landroid/app/IApplicationThread;ILcom/android/server/am/UidRecord;)V": {
+    "instructions": 84,
+    "equal_after_only_index_normalization": true,
+    "normalized_sha256_google": "4964f779b7b1a37d322ff1c51198a4be90b017d7680e1266d229e72d2d284097",
+    "normalized_sha256_aosp": "4964f779b7b1a37d322ff1c51198a4be90b017d7680e1266d229e72d2d284097"
+  }
+}
