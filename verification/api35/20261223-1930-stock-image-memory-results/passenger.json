@@ -1,0 +1,213 @@
+[
+  {
+    "id": 17697671674,
+    "image": {
+      "variant": "google-play",
+      "package": "system-images;android-35;google_apis_playstore;x86_64",
+      "revision": "9",
+      "packageXmlSha256": "a095ffb49aa35a310473c11700b3bb10b0bfb920238e22093bbad7c37076567a",
+      "sourcePropertiesSha256": "8b31e5fa5e235ea5779fd5f41611430d6ae9b916cc28135dd2566d271ea3fdc9",
+      "systemImageBytes": 2154823680,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "memory": {
+      "requested_mib": 2560,
+      "observed_memtotal_kib": 2532900,
+      "permitted_mib_band": [
+        2048,
+        2560
+      ]
+    },
+    "pageSize": 4096,
+    "exitCode": 255,
+    "appHash": "aa4243941d37149f5cff8e3f2e14a36555de7ca9876f74d7ad59935733cdc182",
+    "testHash": "3480cb9847ac6c1a3b16cff8031917569127fab5cde41e6683359e2b056e4759",
+    "lowMemoryKillLines": 22,
+    "reports": {
+      "basics.txt": [
+        "INSTRUMENTATION_RESULT: assertions=51",
+        "INSTRUMENTATION_RESULT: stream=PHASE_PASS basics assertions=51 pid=3416"
+      ],
+      "ipc-basics.txt": [
+        "INSTRUMENTATION_RESULT: stream=PHASE_RELAY ipc-basics ownerPid=5993"
+      ],
+      "recover-denied.txt": [
+        "INSTRUMENTATION_RESULT: assertions=14",
+        "INSTRUMENTATION_RESULT: stream=PHASE_PASS recover-denied assertions=14 pid=5993"
+      ],
+      "verify-denied.txt": [
+        "INSTRUMENTATION_RESULT: assertions=12",
+        "INSTRUMENTATION_RESULT: stream=PHASE_PASS verify-denied assertions=12 pid=5993"
+      ]
+    },
+    "crashLines": [],
+    "race": {},
+    "finalLogSha256": "81ab4bbedbcde36950d1ec30b97b2a3f6eae0a95f5cd65d090b264b96e383559"
+  },
+  {
+    "id": 17697410705,
+    "image": {
+      "variant": "google-apis-16k",
+      "package": "system-images;android-35;google_apis_ps16k;x86_64",
+      "revision": "5",
+      "packageXmlSha256": "0b27beb4f4ce1d0f3b20c1ca8077c611819a60a947658df4aa533e6c84d1c700",
+      "sourcePropertiesSha256": "ed5a16eb74b8bc0e58c938eb9d3159a986855e3aebbd53f79a3273962630f663",
+      "systemImageBytes": 3891265536,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "memory": {
+      "requested_mib": 4096,
+      "observed_memtotal_kib": 4014392,
+      "permitted_mib_band": [
+        3200,
+        4096
+      ]
+    },
+    "pageSize": 16384,
+    "exitCode": 1,
+    "appHash": "aa4243941d37149f5cff8e3f2e14a36555de7ca9876f74d7ad59935733cdc182",
+    "testHash": "3480cb9847ac6c1a3b16cff8031917569127fab5cde41e6683359e2b056e4759",
+    "lowMemoryKillLines": 46,
+    "reports": {
+      "basics.txt": [
+        "INSTRUMENTATION_RESULT: shortMsg=Process crashed."
+      ]
+    },
+    "crashLines": [
+      "12-23 19:02:30.771  3272  3293 F DEBUG   : pid: 3272, tid: 3293, name: CrRendererMain  >>> com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1 <<<",
+      "12-23 19:02:30.771  3272  3293 F DEBUG   :       #00 pc 00000000028cc6bd  [TrichromeLibrary.apk]!libmonochrome_64.so (offset 0x8cc000) (BuildId: 2fdf3a989203643cc036b36c2d7975dfe53e8ca3)",
+      "12-23 19:02:31.132  3031  3031 F chromium: [FATAL:crashpad_client_linux.cc(745)] Render process (3272)'s crash wasn't handled by all associated  webviews, triggering application crash.",
+      "12-23 19:02:31.138  3031  3176 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 3176 (ThreadPoolForeg), pid 3031 (rcount:tracking)",
+      "12-23 19:02:31.912  3567  3567 F DEBUG   : pid: 3031, tid: 3176, name: ThreadPoolForeg  >>> app.passengercount:tracking <<<",
+      "12-23 19:02:31.912  3567  3567 F DEBUG   : Abort message: '[FATAL:crashpad_client_linux.cc(745)] Render process (3272)'s crash wasn't handled by all associated  webviews, triggering application crash.'",
+      "12-23 19:02:31.912  3567  3567 F DEBUG   :       #00 pc 00000000029611de  [TrichromeLibrary.apk]!libmonochrome_64.so (offset 0x8cc000) (BuildId: 2fdf3a989203643cc036b36c2d7975dfe53e8ca3)"
+    ],
+    "race": {},
+    "finalLogSha256": "e35dc15dd90b758c0b7d5b7f85ad8fdc904b605ca2890c8b304098bc5a680512"
+  },
+  {
+    "id": 17696699542,
+    "image": {
+      "variant": "google-apis-16k",
+      "package": "system-images;android-35;google_apis_ps16k;x86_64",
+      "revision": "5",
+      "packageXmlSha256": "0b27beb4f4ce1d0f3b20c1ca8077c611819a60a947658df4aa533e6c84d1c700",
+      "sourcePropertiesSha256": "ed5a16eb74b8bc0e58c938eb9d3159a986855e3aebbd53f79a3273962630f663",
+      "systemImageBytes": 3891265536,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "memory": {
+      "requested_mib": 2560,
+      "observed_memtotal_kib": 2532420,
+      "permitted_mib_band": [
+        2048,
+        2560
+      ]
+    },
+    "pageSize": 16384,
+    "exitCode": 1,
+    "appHash": "aa4243941d37149f5cff8e3f2e14a36555de7ca9876f74d7ad59935733cdc182",
+    "testHash": "3480cb9847ac6c1a3b16cff8031917569127fab5cde41e6683359e2b056e4759",
+    "lowMemoryKillLines": 174,
+    "reports": {
+      "basics.txt": [
+        "INSTRUMENTATION_RESULT: stream=PHASE_FAIL basics: java.lang.AssertionError: Timed out: real LocationManager callback appends emulator GPS"
+      ]
+    },
+    "crashLines": [],
+    "race": {},
+    "finalLogSha256": "2dd7e9da3d2d1ad3367b8d8be40ab4270da872794770ac21d83ba55b86f949c9"
+  },
+  {
+    "id": 17697875326,
+    "image": {
+      "variant": "google-play",
+      "package": "system-images;android-35;google_apis_playstore;x86_64",
+      "revision": "9",
+      "packageXmlSha256": "a095ffb49aa35a310473c11700b3bb10b0bfb920238e22093bbad7c37076567a",
+      "sourcePropertiesSha256": "8b31e5fa5e235ea5779fd5f41611430d6ae9b916cc28135dd2566d271ea3fdc9",
+      "systemImageBytes": 2154823680,
+      "source": "official sdkmanager package selected on disposable runner"
+    },
+    "memory": {
+      "requested_mib": 4096,
+      "observed_memtotal_kib": 4014872,
+      "permitted_mib_band": [
+        3200,
+        4096
+      ]
+    },
+    "pageSize": 4096,
+    "exitCode": 1,
+    "appHash": "aa4243941d37149f5cff8e3f2e14a36555de7ca9876f74d7ad59935733cdc182",
+    "testHash": "3480cb9847ac6c1a3b16cff8031917569127fab5cde41e6683359e2b056e4759",
+    "lowMemoryKillLines": 5,
+    "reports": {
+      "basics.txt": [
+        "INSTRUMENTATION_RESULT: assertions=51",
+        "INSTRUMENTATION_RESULT: stream=PHASE_PASS basics assertions=51 pid=3274"
+      ],
+      "ipc-basics.txt": [
+        "INSTRUMENTATION_RESULT: stream=PHASE_RELAY ipc-basics ownerPid=5655"
+      ],
+      "recover-denied.txt": [
+        "INSTRUMENTATION_RESULT: assertions=14",
+        "INSTRUMENTATION_RESULT: stream=PHASE_PASS recover-denied assertions=14 pid=5655"
+      ],
+      "verify-denied.txt": [
+        "INSTRUMENTATION_RESULT: assertions=12",
+        "INSTRUMENTATION_RESULT: stream=PHASE_PASS verify-denied assertions=12 pid=5655"
+      ],
+      "result.txt": [
+        "PASS: API35 installed journal/coordinator/service scenarios; no power-loss, physical-device or API26 claim"
+      ],
+      "service-only-race/race-result.txt": [
+        "PASS: one measured independent-FGS / automatic-restart sample; known intermittent failure remains open"
+      ]
+    },
+    "crashLines": [],
+    "race": {
+      "race-result.json": {
+        "outcome": "automatic-restart-denied",
+        "process": "app.passengercount:tracking",
+        "oldPid": "7019",
+        "newPid": "7260",
+        "interleaved": true,
+        "cleanupDuringAbsence": false,
+        "triggerBeforeCleanup": false,
+        "foreground": false,
+        "lines": {
+          "marker": 74684,
+          "death": 74698,
+          "scheduled": 74699,
+          "entering": 74735,
+          "promoted": 74737,
+          "reset": -1,
+          "start": 74740,
+          "denied": 74755
+        }
+      },
+      "service-only-race/race-result.json": {
+        "outcome": "foreground-restored",
+        "process": "app.passengercount:tracking",
+        "oldPid": "6484",
+        "newPid": "7019",
+        "interleaved": true,
+        "cleanupDuringAbsence": false,
+        "triggerBeforeCleanup": false,
+        "foreground": true,
+        "lines": {
+          "marker": 73929,
+          "death": 73932,
+          "scheduled": 73934,
+          "entering": 73961,
+          "promoted": 73963,
+          "reset": -1,
+          "start": 73968,
+          "denied": -1
+        }
+      }
+    },
+    "finalLogSha256": "9148ddfc8870e0bf5f4419642d6dbf66ca2123dc6d6b18c60f98d48be29e85ae"
+  }
+]
