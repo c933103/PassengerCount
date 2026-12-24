@@ -30,6 +30,34 @@ def make(original, generated_runner, output):
     old_source='source "$ROOT/scripts/android-restart-race.sh"'
     assert runner.count(old_source)==2
     assert output.name=='android-restart-race.fast.generated.sh'
-    generated_runner.write_text(runner.replace(old_source,'source "$ROOT/scripts/'+output.name+'"'))
+    runner=runner.replace(old_source,'source "$ROOT/scripts/'+output.name+'"')
+    # Enable only the stock activity-manager category before the measured
+    # sequence, not during the absence/trigger interval. Keep its outcome
+    # separate from the original race classifier and stop before other dumps.
+    marker='phase bootstrap\nif [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 ]]; then'
+    enable=r"""phase bootstrap
+if [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 ]]; then
+  TRACE_AM_ATTEMPTED=1
+  timeout 15s adb shell atrace --list_categories > "$OUT/atrace-am-categories.txt" 2> "$OUT/atrace-am-categories.stderr" || true
+  if timeout 15s adb shell atrace --async_start -b 16384 am > "$OUT/atrace-am-start.txt" 2> "$OUT/atrace-am-start.stderr"; then
+    printf '0\n' > "$OUT/atrace-am-start.exit-code.txt" || true
+  else
+    printf '%s\n' "$?" > "$OUT/atrace-am-start.exit-code.txt" || true
+  fi"""
+    assert runner.count(marker)==1
+    runner=runner.replace(marker,enable)
+    marker='  # On a bounded control timeout keep partials and go straight to owned-process'
+    cleanup=r"""  # Atrace is a stock observation, not the original acceptance result.
+  if [[ "${TRACE_AM_ATTEMPTED:-0}" == 1 && -n "$EMU_PID" && "$code" != 124 ]]; then
+    if timeout 20s adb shell atrace --async_stop am > "$OUT/atrace-am.txt" 2> "$OUT/atrace-am.stderr"; then
+      printf '0\n' > "$OUT/atrace-am.exit-code.txt" || true
+    else
+      printf '%s\n' "$?" > "$OUT/atrace-am.exit-code.txt" || true
+    fi
+  fi
+  # On a bounded control timeout keep partials and go straight to owned-process"""
+    assert runner.count(marker)==1
+    runner=runner.replace(marker,cleanup)
+    generated_runner.write_text(runner)
     print('Original gate unchanged; host-stream witness diagnostic files',hashlib.sha256(output.read_bytes()).hexdigest(),hashlib.sha256(generated_runner.read_bytes()).hexdigest())
 if __name__=='__main__':make(*sys.argv[1:])

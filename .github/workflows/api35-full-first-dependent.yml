@@ -1,4 +1,4 @@
-name: PassengerCount API35 dependent fresh full-process-first streamed-witness contrast (diagnostic only)
+name: PassengerCount API35 dependent fresh full-process-first streamed-witness and stock AM trace contrast (diagnostic only)
 on:
   push:
     branches: [diagnostic/passenger19-api35-image-memory-contrast-20261223]
@@ -58,7 +58,7 @@ jobs:
             sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
           fi
           ldconfig -p | grep -F 'libpulse.so.0 '
-      - name: Prepare same 4GB Play image and host-stream observation harness
+      - name: Prepare same 4GB Play image and host-stream and stock AM trace observation harness
         shell: bash
         run: |
           python3 scripts/prepare-api35-image-memory-contrast.py prepare google-play 4096 scripts/test-android-installed.sh scripts/test-android-installed.image-memory.generated.sh
@@ -132,7 +132,7 @@ jobs:
             sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
           fi
           ldconfig -p | grep -F 'libpulse.so.0 '
-      - name: Prepare same 4GB Play image and host-stream observation harness
+      - name: Prepare same 4GB Play image and host-stream and stock AM trace observation harness
         shell: bash
         run: |
           python3 scripts/prepare-api35-image-memory-contrast.py prepare google-play 4096 scripts/test-android-installed.sh scripts/test-android-installed.image-memory.generated.sh
