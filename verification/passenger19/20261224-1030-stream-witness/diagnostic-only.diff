@@ -1,0 +1,23 @@
+--- replay/original.sh	2026-12-24 19:33:48.372293060 +0900
++++ replay/android-restart-race.fast.generated.sh	2026-12-24 19:34:05.488784617 +0900
+@@ -233,12 +233,17 @@
+   # Trigger on actual restart scheduling after this death, not a timer guessed
+   # from instrumentation duration. No stopForeground/policy toggle on the target.
+   while ((SECONDS<deadline)); do
+-    race_capture "$OUT/race-scheduling-logcat.txt" logcat -d -v threadtime
+-    if awk -v pid="$oldpid" -v process="$process" -v kind="$kind" '
++    if ! kill -0 "$LOG_PID" 2>/dev/null; then echo 'RACE_LIVE_LOG_STREAM_UNAVAILABLE'; return 2; fi
++    if ! awk '$6 == "PassengerJournalTest:" || $6 == "ActivityManager:"' "$OUT/logcat-live.txt" > "$OUT/race-scheduling-logcat.txt" 2> "$OUT/race-scheduling-logcat.txt.stderr"; then
++      echo 'RACE_LIVE_LOG_SNAPSHOT_FAILED'; return 2
++    fi
++    printf '0\n' > "$OUT/race-scheduling-logcat.txt.exit-code.txt" 
++    if awk -v pid="$oldpid" -v process="$process" -v kind="$kind" -v ui="$ui_pid" '
+       index($0,"PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-" kind " pid=" pid) { marker=1 }
+       marker && index($0,"ActivityManager: Process " process " (pid " pid ") has died:") { death=1 }
+       death && /ActivityManager: Scheduling restart of crashed service app.passengercount\/\.TrackService / { found=1 }
+-      END { exit !found }
++      index($0,"ActivityManager: Process app.passengercount (pid " ui ") has died:") { uiDeath=1 }
++      END { exit !(found && (kind == "split" || process == "app.passengercount" || uiDeath)) }
+     ' "$OUT/race-scheduling-logcat.txt"; then scheduled=true; break; fi
+     sleep 0.05
+   done
