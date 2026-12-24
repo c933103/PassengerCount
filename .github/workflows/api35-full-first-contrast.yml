@@ -1,0 +1,82 @@
+name: PassengerCount API35 fresh full-process-first contrast (diagnostic only)
+on:
+  push:
+    branches: [diagnostic/passenger19-api35-image-memory-contrast-20261223]
+    paths: ['.github/workflows/api35-full-first-contrast.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fresh-full-first:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-memory-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        no-trigger: ['0', '1']
+    steps:
+      - name: Only the disposable GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify original diagnostic parent and harness unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 6a0a802d8c52ed0fa2b2ddcbbdc94496201bece7
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/api35-full-first-contrast.yml
+          test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+          test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
+          python3 tests/test-api35-image-memory-contrast.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: contrast-apk-pair-6a0a802d8c52ed0fa2b2ddcbbdc94496201bece7
+          path: android/build
+          github-token: ${{ github.token }}
+          repository: c933103/PassengerCount
+          run-id: 51432409951
+      - name: Verify exact previously installed APK pair
+        shell: bash
+        run: |
+          cd android/build
+          printf '%s\n' '61870b7166c0235c48a3926ef71762d05e574d619ba58d717a43028ce829f624  PassengerCount.apk' 'ea33f63c530d2de4f929343a4ad6b6e247d5df3a98119bd6803edb5d9852ccfa  lifecycle-tests/PassengerCount-lifecycle-tests.apk' | sha256sum -c -
+          sha256sum -c contrast-apks.sha256
+      - name: Use existing runner-only KVM gate
+        run: bash scripts/ensure-android-kvm.sh diagnostic
+      - name: Verify emulator runtime dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then
+            sudo -n apt-get update -qq
+            sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
+          fi
+          ldconfig -p | grep -F 'libpulse.so.0 '
+      - name: Prepare same 4GB Play image and original harness
+        shell: bash
+        run: |
+          python3 scripts/prepare-api35-image-memory-contrast.py prepare google-play 4096 scripts/test-android-installed.sh scripts/test-android-installed.image-memory.generated.sh
+          bash -n scripts/test-android-installed.image-memory.generated.sh
+      - name: First full process death immediately after fresh bootstrap (diagnostic only)
+        timeout-minutes: 12
+        env:
+          PASSENGER_RESTART_RACE: '1'
+          PASSENGER_RESTART_RACE_ONLY: '1'
+          PASSENGER_RESTART_NO_TRIGGER: ${{ matrix.no-trigger }}
+          PASSENGER_IMAGE_VARIANT: google-play
+        run: bash scripts/test-android-installed.image-memory.generated.sh
+      - name: Preserve both observation arms without substituting original acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PassengerCount-API35-fresh-full-first-no-trigger-${{ matrix.no-trigger }}-${{ github.sha }}
+          path: android/build/restart-race-evidence
+          if-no-files-found: warn
