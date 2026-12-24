@@ -117,6 +117,9 @@ def thread_filter(text,pid):
         rows.append({'pid':pid,'tid':int(fields[1]),'name':fields[2]})
     return rows
 
+def thread_qualified(rows,pid):
+    return len({r['name'] for r in rows})>1 and any(r['tid']==pid for r in rows)
+
 def observe(mode,adb,serial,out):
     out.mkdir(parents=True,exist_ok=True)
     if serial!='emulator-5556':raise ValueError('unexpected disposable emulator serial')
@@ -134,10 +137,13 @@ def observe(mode,adb,serial,out):
     pids=b.decode(errors='replace').strip().split()
     if rc==0 and len(pids)==1 and pids[0].isdigit():
         pid=int(pids[0])
-        rc,b,e=run(['shell','ps','-T','-p',str(pid),'-o','PID,TID,NAME'])
+        # Android 15/16 toybox: NAME copies the parent cmdline; COMM is the
+        # executable basename; CMD selects the actual /proc/TID/stat field 2.
+        rc,b,e=run(['shell','ps','-T','-p',str(pid),'-o','PID,TID,CMD'])
         threads=thread_filter(b.decode(errors='replace'),pid)
         (out/('threads-'+mode+'.json')).write_text(json.dumps(threads,indent=2)+'\n')
-        receipt['threads']={'exit':rc,'pid':pid,'count':len(threads),'stderr':e.decode(errors='replace')}
+        names={r['name'] for r in threads}
+        receipt['threads']={'exit':rc,'pid':pid,'count':len(threads),'column':'CMD','distinctNames':len(names),'qualified':rc==0 and thread_qualified(threads,pid),'stderr':e.decode(errors='replace')}
     else:receipt['threads']={'exit':rc,'count':0,'stderr':e.decode(errors='replace')}
     for op in ('RUN_ANY_IN_BACKGROUND','RUN_IN_BACKGROUND'):
         rc,b,e=run(['shell','cmd','appops','get',PACKAGE,op])

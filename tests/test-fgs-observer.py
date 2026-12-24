@@ -34,6 +34,10 @@ class Test(unittest.TestCase):
   1000.008 558 592 I other: [10209]\n  1000.009 558 592 I am_uid_state_changed: [10209,3,20,4,0,127,0,gone]"""
   got=o.lifecycle_filter(data,10209);self.assertEqual([x['tag'] for x in got],['am_uid_stopped','am_proc_start','am_proc_died','am_uid_state_changed']);self.assertEqual(got[0]['tid'],591)
   self.assertEqual(o.thread_filter('PID TID NAME\n558 591 ActivityManager\n558 592 android.ui\n559 591 wrong\n',558),[{'pid':558,'tid':591,'name':'ActivityManager'},{'pid':558,'tid':592,'name':'android.ui'}])
+ def test_thread_name_qualification(self):
+  self.assertFalse(o.thread_qualified(o.thread_filter('PID TID NAME\n556 556 system_server\n556 587 system_server',556),556))
+  self.assertFalse(o.thread_qualified(o.thread_filter('PID TID CMD\n556 587 ActivityManager\n556 588 ActivityManager',556),556))
+  self.assertTrue(o.thread_qualified(o.thread_filter('PID TID CMD\n556 556 system_server\n556 587 ActivityManager\n556 908 binder:556_5',556),556))
  def test_adapter(self):
   s='EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0\n  # On a bounded control timeout\nadb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!\noriginal gate\n'
   t=p.render(s);self.assertIn('original gate\n',t);self.assertEqual(t.count('fgs-observe.py'),2);self.assertIn('original exit=$code retained',t)

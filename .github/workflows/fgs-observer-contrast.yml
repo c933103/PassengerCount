@@ -28,7 +28,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 085cb2f434c8e4b3c887ea6546de4c8fd400dbfa
+        test "$(git rev-parse HEAD^)" = 9b07712407aa1673e8585791c096140abd8c443d
 
         diff -u <(printf ''%s\n'' .github/workflows/fgs-observer-contrast.yml scripts/fgs-observe.py tests/test-fgs-observer.py | sort) <(git diff --name-only HEAD^ HEAD
         | sort)
