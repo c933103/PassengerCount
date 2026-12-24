@@ -21,7 +21,7 @@ class ImageContrast(unittest.TestCase):
   w=(ROOT/'.github/workflows/api35-image-contrast.yml').read_text()
   self.assertIn("branches: [diagnostic/passenger19-api35-image-contrast-20261223]",w)
   self.assertIn("needs: build",w)
-  self.assertIn("image: [google-apis, aosp-default, google-play, google-apis-16k]",w)
+  self.assertIn("image: [google-apis, google-apis-ext15]",w)
   self.assertIn("fail-fast: false",w)
   self.assertEqual(w.count("Generate ephemeral validation signing key"),1)
   self.assertEqual(w.count("actions/download-artifact@v4"),1)
