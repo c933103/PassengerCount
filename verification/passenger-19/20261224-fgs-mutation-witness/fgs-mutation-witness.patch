@@ -1,0 +1,110 @@
+--- a/services/core/java/com/android/server/am/ActiveServices.java
++++ b/services/core/java/com/android/server/am/ActiveServices.java
+@@ -599,6 +599,7 @@
+                 if (r.isForeground
+                         && r.mAllowStartForegroundAtEntering != REASON_ALARM_MANAGER_ALARM_CLOCK
+                         && !isDeviceProvisioningPackage(r.packageName)) {
++                    r.tracePassengerFgsMutation("stop-all-selected", -1, uid);
+                     toStop.add(r);
+                 }
+             }
+@@ -615,8 +616,10 @@
+             if (DEBUG_FOREGROUND_SERVICE) {
+                 Slog.i(TAG, "  Stopping fg for service " + r);
+             }
++            r.tracePassengerFgsMutation("stop-all-before", -1, uid);
+             setServiceForegroundInnerLocked(r, 0, null, 0, 0,
+                     0);
++            r.tracePassengerFgsMutation("stop-all-after", -1, uid);
+         }
+     }
+ 
+@@ -8262,6 +8265,7 @@
+             int callingPid, int callingUid, Intent intent, ServiceRecord r, int userId,
+             BackgroundStartPrivileges backgroundStartPrivileges, boolean inBindService,
+             boolean forBoundFgs) {
++        r.tracePassengerFgsMutation("restrict-before:" + inBindService + ":" + forBoundFgs, callingPid, callingUid);
+ 
+         @ReasonCode int allowWiu;
+         @ReasonCode int allowStart;
+@@ -8326,12 +8330,14 @@
+                 r.mAllowStart_byBindings = r.mAllowWiu_byBindings;
+             }
+         }
++        r.tracePassengerFgsMutation("restrict-after:" + inBindService + ":" + forBoundFgs, callingPid, callingUid);
+     }
+ 
+     /**
+      * Reset various while-in-use and BFSL related information.
+      */
+     void resetFgsRestrictionLocked(ServiceRecord r) {
++        r.tracePassengerFgsMutation("reset-before", -1, -1);
+         r.clearFgsAllowWiu();
+         r.clearFgsAllowStart();
+ 
+@@ -8339,6 +8345,7 @@
+         r.mInfoTempFgsAllowListReason = null;
+         r.mLoggedInfoAllowStartForeground = false;
+         r.updateAllowUiJobScheduling(r.isFgsAllowedWiu_forStart());
++        r.tracePassengerFgsMutation("reset-after", -1, -1);
+     }
+ 
+     boolean canStartForegroundServiceLocked(int callingPid, int callingUid, String callingPackage) {
+--- a/services/core/java/com/android/server/am/ServiceRecord.java
++++ b/services/core/java/com/android/server/am/ServiceRecord.java
+@@ -398,16 +398,45 @@
+         return getFgsAllowStart() != REASON_DENIED;
+     }
+ 
++    // PCFGS mutation witness: only this synthetic userdebug guest and exact service.
++    void tracePassengerFgsMutation(String event, int callingPid, int callingUid) {
++        if (!Build.IS_DEBUGGABLE || !"app.passengercount".equals(packageName)
++                || !"app.passengercount.TrackService".equals(name.getClassName())
++                || !android.os.SystemProperties.getBoolean("debug.pc.fgs_mutation", false)) {
++            return;
++        }
++        final StringBuilder path = new StringBuilder();
++        final StackTraceElement[] frames = new Throwable().getStackTrace();
++        for (int i = 1; i < Math.min(frames.length, 6); i++) {
++            if (path.length() > 0) path.append('>');
++            path.append(frames[i].getMethodName());
++        }
++        Slog.i("PCFGS_MUTATION", "event=" + event
++                + " elapsedNs=" + SystemClock.elapsedRealtimeNanos()
++                + " record=" + System.identityHashCode(this)
++                + " uid=" + appInfo.uid + " pid=" + (app == null ? -1 : app.getPid())
++                + " pidArg=" + callingPid + " uidArg=" + callingUid
++                + " wiu=" + mAllowWiu_noBinding + "," + mAllowWiu_inBindService + "," + mAllowWiu_byBindings
++                + " start=" + mAllowStart_noBinding + "," + mAllowStart_inBindService + "," + mAllowStart_byBindings
++                + " entering=" + mAllowStartForegroundAtEntering
++                + " fg=" + isForeground + " required=" + fgRequired + " count=" + mStartForegroundCount
++                + " path=" + path);
++    }
++
+     void clearFgsAllowWiu() {
++        tracePassengerFgsMutation("clear-wiu-before", -1, -1);
+         mAllowWiu_noBinding = REASON_DENIED;
+         mAllowWiu_inBindService = REASON_DENIED;
+         mAllowWiu_byBindings = REASON_DENIED;
++        tracePassengerFgsMutation("clear-wiu-after", -1, -1);
+     }
+ 
+     void clearFgsAllowStart() {
++        tracePassengerFgsMutation("clear-start-before", -1, -1);
+         mAllowStart_noBinding = REASON_DENIED;
+         mAllowStart_inBindService = REASON_DENIED;
+         mAllowStart_byBindings = REASON_DENIED;
++        tracePassengerFgsMutation("clear-start-after", -1, -1);
+     }
+ 
+     @PowerExemptionManager.ReasonCode
+@@ -1248,7 +1277,9 @@
+             app.mServices.updateBoundClientUids();
+             app.mServices.updateHostingComonentTypeForBindingsLocked();
+         }
++        tracePassengerFgsMutation("set-process-before", pid, -1);
+         app = proc;
++        tracePassengerFgsMutation("set-process-after", pid, -1);
+         updateProcessStateOnRequest();
+         if (pendingConnectionGroup > 0 && proc != null) {
+             final ProcessServiceRecord psr = proc.mServices;

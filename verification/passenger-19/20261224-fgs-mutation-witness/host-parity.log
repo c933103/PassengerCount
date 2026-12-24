@@ -1,0 +1,2 @@
+5 scope cases and 16 actual extracted setter/reset parity cases passed
+Whole-source reverse parity: 2/2 files byte-identical after removing diagnostic additions
