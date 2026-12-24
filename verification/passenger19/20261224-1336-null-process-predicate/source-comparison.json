@@ -1,0 +1,23 @@
+[
+  {
+    "ref": "android-15.0.0_r1",
+    "sha": "6bd7445fdd50eba48ca8c5293d99e89803036028",
+    "processPredicate": "    private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app) {\n        final ProcessStateRecord state = app.mState;\n        if (isDeviceProvisioningPackage(app.info.packageName)) {\n            return true;\n        }\n        if (!state.isBackgroundRestricted()\n                || state.getSetProcState() <= ActivityManager.PROCESS_STATE_BOUND_TOP) {\n            return true;\n        }\n        if (state.getSetProcState() == ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE\n                && state.isSetBoundByNonBgRestrictedApp()) {\n            return true;\n        }\n        return false;\n    }",
+    "uidPredicate": "    private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName) {\n        final UidRecord uidRec = mAm.mProcessList.getUidRecordLOSP(uid);\n        ProcessRecord app = null;\n        return uidRec != null && ((app = uidRec.getProcessInPackage(packageName)) != null)\n                && isForegroundServiceAllowedInBackgroundRestricted(app);\n    }",
+    "url": "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/services/core/java/com/android/server/am/ActiveServices.java"
+  },
+  {
+    "ref": "android-15.0.0_r36",
+    "sha": "60516c39ffa767522b48c361c021264536d46184",
+    "processPredicate": "    private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app) {\n        final ProcessStateRecord state = app.mState;\n        if (isDeviceProvisioningPackage(app.info.packageName)) {\n            return true;\n        }\n        if (!state.isBackgroundRestricted()\n                || state.getSetProcState() <= ActivityManager.PROCESS_STATE_BOUND_TOP) {\n            return true;\n        }\n        if (state.getSetProcState() == ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE\n                && state.isSetBoundByNonBgRestrictedApp()) {\n            return true;\n        }\n        return false;\n    }",
+    "uidPredicate": "    private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName) {\n        final UidRecord uidRec = mAm.mProcessList.getUidRecordLOSP(uid);\n        ProcessRecord app = null;\n        return uidRec != null && ((app = uidRec.getProcessInPackage(packageName)) != null)\n                && isForegroundServiceAllowedInBackgroundRestricted(app);\n    }",
+    "url": "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r36/services/core/java/com/android/server/am/ActiveServices.java"
+  },
+  {
+    "ref": "android-16.0.0_r1",
+    "sha": "c15915ba39a43c9b090b98da9bb138b71ce42763",
+    "processPredicate": "    private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app) {\n        final ProcessStateRecord state = app.mState;\n        if (isDeviceProvisioningPackage(app.info.packageName)) {\n            return true;\n        }\n        if (!state.isBackgroundRestricted()\n                || state.getSetProcState() <= ActivityManager.PROCESS_STATE_BOUND_TOP) {\n            return true;\n        }\n        if (state.getSetProcState() == ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE\n                && state.isSetBoundByNonBgRestrictedApp()) {\n            return true;\n        }\n        return false;\n    }",
+    "uidPredicate": "    private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName) {\n        final UidRecord uidRec = mAm.mProcessList.getUidRecordLOSP(uid);\n        ProcessRecord app = null;\n        return uidRec != null && ((app = uidRec.getProcessInPackage(packageName)) != null)\n                && isForegroundServiceAllowedInBackgroundRestricted(app);\n    }",
+    "url": "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-16.0.0_r1/services/core/java/com/android/server/am/ActiveServices.java"
+  }
+]
