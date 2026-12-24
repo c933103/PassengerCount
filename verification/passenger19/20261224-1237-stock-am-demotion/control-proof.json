@@ -1,0 +1,268 @@
+{
+  "mode": "control",
+  "archiveSha256": "8a5f4ab48fa1fc8df74ff64fbaea2d8a00d4f3e4ce871a5f88c0440d5bb9a31c",
+  "archiveBytes": 68407292,
+  "members": 249,
+  "trace": {
+    "bytes": 8551641,
+    "sha256": "75745f827afd7efc5108ed84e8f8bae905ccb0f4e11938dba18ee8f1f1abb155"
+  },
+  "traceEntries": 66278,
+  "traceNativeStartExit": 0,
+  "traceNativeStopExit": 0,
+  "nativePidofExit": 1,
+  "nativePidofStdoutBytes": 0,
+  "nativePidofStderrBytes": 0,
+  "result": {
+    "outcome": "foreground-observed-no-trigger",
+    "process": "app.passengercount:tracking",
+    "oldPid": "3472",
+    "newPid": "4337",
+    "interleaved": false,
+    "cleanupDuringAbsence": false,
+    "triggerBeforeCleanup": false,
+    "foreground": true,
+    "lines": {
+      "marker": 40601,
+      "death": 40708,
+      "scheduled": 40709,
+      "entering": -1,
+      "promoted": -1,
+      "reset": -1,
+      "start": 41642,
+      "denied": -1
+    },
+    "kind": "independent-no-trigger-observation-not-acceptance",
+    "comparisonEligible": true,
+    "lifecycleVerified": true,
+    "unexpectedTrigger": -1,
+    "comparisonStatus": "observable",
+    "limitations": [
+      "No acceptance or GPS/session-continuity verdict; no helper reattachment.",
+      "Full process absence and host timing require the paired shell receipts.",
+      "Separate fresh emulators, warmup and runtime memory-pressure scheduling can differ; not a causal proof."
+    ],
+    "evidence": {
+      "log": {
+        "path": "race-observation.gf3qQu/logcat.txt",
+        "bytes": 5653528,
+        "sha256": "6e16dbb992291627f8ce126f89cae8dafe545b029ea1e570fb2243990fa26a3e"
+      },
+      "services": {
+        "path": "race-observation.gf3qQu/services.txt",
+        "bytes": 359924,
+        "sha256": "c3950d0197c931274853193a5365f77b19a279c601416d8aed8b1b081113290e"
+      },
+      "absenceScope": {
+        "path": "race-process-scope.txt",
+        "bytes": 54,
+        "sha256": "e77b4dcb3af9203a2c4b7b1b2d0d00349b0cb82e32eb666447c9b0b5ff958684"
+      },
+      "absenceExit": {
+        "path": "race-absent-pids.exit-code.txt",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "absenceStdout": {
+        "path": "race-absent-pids.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "absenceStderr": {
+        "path": "race-absent-pids.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "controlapkHashes": {
+        "path": "apk-sha256.txt",
+        "bytes": 326,
+        "sha256": "5d0263028c492e9cce891b34c76598d510e17bb3beec18802bf2e1c0a3dad65e"
+      },
+      "triggeredapkHashes": {
+        "path": "../apk-sha256.txt",
+        "bytes": 326,
+        "sha256": "5d0263028c492e9cce891b34c76598d510e17bb3beec18802bf2e1c0a3dad65e"
+      },
+      "controlfingerprint": {
+        "path": "device-fingerprint.txt",
+        "bytes": 81,
+        "sha256": "80cec03366166022257754d0ce4211c49333a9bb3de7199ebb64fbdec0cf5fc2"
+      },
+      "triggeredfingerprint": {
+        "path": "../device-fingerprint.txt",
+        "bytes": 81,
+        "sha256": "80cec03366166022257754d0ce4211c49333a9bb3de7199ebb64fbdec0cf5fc2"
+      },
+      "controlsource": {
+        "path": "source.txt",
+        "bytes": 82,
+        "sha256": "0c05ca33de73aa83e8b0f9ffeb3c63eaaf0e5964e7c8318c3d5f2b5a21f834e6"
+      },
+      "triggeredsource": {
+        "path": "../source.txt",
+        "bytes": 82,
+        "sha256": "0c05ca33de73aa83e8b0f9ffeb3c63eaaf0e5964e7c8318c3d5f2b5a21f834e6"
+      },
+      "controlSlotTiming": {
+        "path": "race-trigger-slot.json",
+        "bytes": 948,
+        "sha256": "a12759cd14daae9cc9a1268ec2ce4bd154d3383533b93e16ccebbba45cf75019"
+      },
+      "firstServicesTiming": {
+        "path": "race-first-services-timing.json",
+        "bytes": 976,
+        "sha256": "cabbd33faf2bc793220f5dad7a9799d65fb700f2ab676b944529868984d25ec3"
+      },
+      "triggeredSlotTiming": {
+        "path": "../race-trigger-slot.json",
+        "bytes": 633,
+        "sha256": "1e539beb205117ab28293c5b3353e37fccacf825208782abb811034eaefa8c52"
+      },
+      "triggeredFirstServicesTiming": {
+        "path": "../race-first-services-timing.json",
+        "bytes": 947,
+        "sha256": "cd658e5450338d82b606c9f53e7d85e58577b8e60fbb5ee23f5e157b2a6330c6"
+      },
+      "firstServicesAlignment": {
+        "path": "race-first-services-alignment.json",
+        "bytes": 1623,
+        "sha256": "9c882c1fb43c46276bced18bbfb63162a4075bb4c07e605efb138133e26a41af"
+      },
+      "alignmentExit": {
+        "path": "host-first-services-alignment.exit-code.txt",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "alignmentStderr": {
+        "path": "host-first-services-alignment.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "alignmentStdout": {
+        "path": "host-first-services-alignment.stdout",
+        "bytes": 13,
+        "sha256": "83ae829de9a68974276ec49c594fbc30f1cfad9775a6b319152b2351c27aae93"
+      }
+    },
+    "fullAbsenceReceiptVerified": true,
+    "comparisonTiming": {
+      "status": "host-deadline-targeted-not-equivalent",
+      "clock": "time.monotonic_ns",
+      "timingEqualityEstablished": false,
+      "firstServicesAlignment": {
+        "kind": "host-timing-observation-not-acceptance",
+        "clock": "time.monotonic_ns",
+        "clockImplementation": "clock_gettime(CLOCK_MONOTONIC)",
+        "clockResolutionSeconds": 1e-09,
+        "limitations": [
+          "Host timestamps bracket command slots, not device events.",
+          "Separate emulator boot/warmup, scheduling and memory pressure are uncontrolled confounds.",
+          "Idle replay is not timing equality or a causal/acceptance result."
+        ],
+        "mode": "no-trigger-control",
+        "status": "deadline-reached",
+        "verifiedAbsenceNs": 141908761047,
+        "targetFromAbsenceNs": 197502629,
+        "deadlineNs": 142106263676,
+        "waitStartedNs": 142088904586,
+        "waitCompletedNs": 142106335890,
+        "waitedNs": 17431304,
+        "requestedWaitNs": 17359090,
+        "initialLatenessNs": 0,
+        "overshootNs": 72214,
+        "triggeredSlotEvidence": {
+          "path": "/home/runner/work/PassengerCount/PassengerCount/android/build/restart-race-evidence/no-trigger-control/../race-trigger-slot.json",
+          "bytes": 633,
+          "sha256": "1e539beb205117ab28293c5b3353e37fccacf825208782abb811034eaefa8c52"
+        },
+        "triggeredFirstServicesEvidence": {
+          "path": "/home/runner/work/PassengerCount/PassengerCount/android/build/restart-race-evidence/no-trigger-control/../race-first-services-timing.json",
+          "bytes": 947,
+          "sha256": "cd658e5450338d82b606c9f53e7d85e58577b8e60fbb5ee23f5e157b2a6330c6"
+        },
+        "controlSlotEvidence": {
+          "path": "/home/runner/work/PassengerCount/PassengerCount/android/build/restart-race-evidence/no-trigger-control/race-trigger-slot.json",
+          "bytes": 948,
+          "sha256": "a12759cd14daae9cc9a1268ec2ce4bd154d3383533b93e16ccebbba45cf75019"
+        }
+      },
+      "triggered": {
+        "slotElapsedNs": 103563854,
+        "firstServicesFromAbsenceNs": 197502629,
+        "firstServicesAfterSlotNs": 59625183,
+        "servicesElapsedNs": 84795214
+      },
+      "control": {
+        "slotElapsedNs": 103660782,
+        "firstServicesFromAbsenceNs": 197574843,
+        "firstServicesAfterSlotNs": 52288576,
+        "servicesElapsedNs": 101801194
+      },
+      "controlMinusTriggered": {
+        "slotElapsedNs": 96928,
+        "firstServicesFromAbsenceNs": 72214,
+        "firstServicesAfterSlotNs": -7336607,
+        "servicesElapsedNs": 17005980
+      },
+      "requestedReplayNs": 103563854,
+      "replayDifferenceNs": 96928,
+      "limitations": [
+        "Host-bracket measurements do not establish device-event timing equivalence.",
+        "Alignment receipt/stdout publication and shell dispatch still precede the device command; lateness is never hidden.",
+        "Separate fresh emulators, warmup and memory-pressure restart rescheduling remain confounds."
+      ]
+    },
+    "pairProvenance": {
+      "status": "matching-exact-receipts",
+      "apkSha256": {
+        "target": "61870b7166c0235c48a3926ef71762d05e574d619ba58d717a43028ce829f624",
+        "fixture": "ea33f63c530d2de4f929343a4ad6b6e247d5df3a98119bd6803edb5d9852ccfa"
+      },
+      "installedFingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.036/12592187:user/release-keys",
+      "source": {
+        "head": "762e9a4120b2096d579f18b96d8edacc3d59f6ef",
+        "tree": "b545f5b2579d4bc43fde7bb87b6ec920898af949"
+      },
+      "wholeImageOrRuntimeEquivalenceEstablished": false,
+      "limitations": [
+        "Equal APK hashes, source head/tree and installed fingerprint receipts do not prove whole-image byte identity.",
+        "Runtime grants, process state, warmup and memory pressure are separate observations, not inferred equal."
+      ]
+    },
+    "comparisonEligibilityScope": "Verified lifecycle and retained evidence only; not timing equivalence or causality.",
+    "controlEvidenceErrors": []
+  },
+  "traceEvents": [
+    "binder:539_1E-1961    (    539) [000] .....    36.229180: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount.tests/app.passengercount.RestartRaceTriggerService",
+    "binder:539_1E-1961    (    539) [000] .....    36.884191: tracing_mark_write: B|539|realStartServiceLocked: app.passengercount.tests/app.passengercount.RestartRaceTriggerService",
+    "binder:539_1E-1961    (    539) [000] .....    36.998507: tracing_mark_write: I|539|startForeground(): {app.passengercount.tests/app.passengercount.RestartRaceTriggerService}",
+    "binder:539_1E-1961    (    539) [000] .....    37.038696: tracing_mark_write: G|539|app.passengercount.tests/app.passengercount.RestartRaceTriggerService:10210|foregroundService|2048",
+    "binder:539_9-1184    (    539) [000] .....    37.049711: tracing_mark_write: I|539|stopForeground(): {app.passengercount.tests/app.passengercount.RestartRaceTriggerService}",
+    "binder:539_9-1184    (    539) [000] .....    37.049898: tracing_mark_write: H|539|app.passengercount.tests/app.passengercount.RestartRaceTriggerService:10210|167218986",
+    "binder:539_B-1340    (    539) [000] .....    38.719896: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:539_5-619     (    539) [000] .....    38.741946: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:539_F-1518    (    539) [000] .....    39.125002: tracing_mark_write: B|539|realStartServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:539_16-1820    (    539) [000] .....    39.186139: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:539_3-617     (    539) [000] .....    42.648951: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:539_3-617     (    539) [000] .....    42.652436: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:539_10-1519    (    539) [000] .....    43.355804: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:539_10-1519    (    539) [000] .....    43.406284: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:539_D-1513    (    539) [000] .....    43.711216: tracing_mark_write: B|539|realStartServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:539_B-1340    (    539) [000] .....    43.816707: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:539_5-619     (    539) [000] .....    44.821802: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/.TrackService",
+    "binder:539_5-619     (    539) [000] .....    44.821822: tracing_mark_write: B|539|realStartServiceLocked: app.passengercount/.TrackService",
+    "binder:539_5-619     (    539) [000] .....    44.843652: tracing_mark_write: I|539|startForeground(): {app.passengercount/app.passengercount.TrackService}",
+    "binder:539_5-619     (    539) [000] .....    44.845885: tracing_mark_write: G|539|app.passengercount/app.passengercount.TrackService:10209|foregroundService|8",
+    "ActivityManager-571     (    539) [000] .....    57.848940: tracing_mark_write: B|539|bringUpServiceLocked: app.passengercount/.TrackService",
+    "binder:539_1-558     (    539) [001] .....    57.968415: tracing_mark_write: B|539|realStartServiceLocked: app.passengercount/.TrackService",
+    "binder:539_1-558     (    539) [001] .....    57.977363: tracing_mark_write: I|539|startForeground(): {app.passengercount/app.passengercount.TrackService}"
+  ],
+  "logExcerpts": {
+    "marker": "12-24 12:37:07.523  3472  3472 I PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-race pid=3472",
+    "death": "12-24 12:37:07.637   539   617 I ActivityManager: Process app.passengercount:tracking (pid 3472) has died: prcp FGS ",
+    "scheduled": "12-24 12:37:07.637   539   617 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested",
+    "start": "12-24 12:37:08.677   539   572 I ActivityManager: Start proc 4337:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+  },
+  "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/services/core/java/com/android/server/am/ActiveServices.java",
+  "limits": "Ftrace instant shows executed demotion branch, not exact caller stack or production remedy. Separate emulator timing and memory remain confounds."
+}

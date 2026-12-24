@@ -1,0 +1,93 @@
+{
+  "mode": "triggered",
+  "archiveSha256": "40f90233866e0835c3549a46a64d6bab8883e539b324028b6ade8f71e4d37b7c",
+  "archiveBytes": 66489763,
+  "members": 230,
+  "trace": {
+    "bytes": 5964921,
+    "sha256": "edd451a5a950eef3ac1414212a9e674c2edb64fae8174b19eb3ce893104f8f84"
+  },
+  "traceEntries": 46382,
+  "traceNativeStartExit": 0,
+  "traceNativeStopExit": 0,
+  "nativePidofExit": 1,
+  "nativePidofStdoutBytes": 0,
+  "nativePidofStderrBytes": 0,
+  "result": {
+    "outcome": "automatic-restart-denied",
+    "process": "app.passengercount:tracking",
+    "oldPid": "3617",
+    "newPid": "4307",
+    "interleaved": true,
+    "cleanupDuringAbsence": true,
+    "triggerBeforeCleanup": true,
+    "foreground": false,
+    "lines": {
+      "marker": 38616,
+      "death": 38694,
+      "scheduled": 38695,
+      "entering": 38799,
+      "promoted": 38802,
+      "reset": 38801,
+      "start": 38959,
+      "denied": 39037
+    },
+    "evidence": {
+      "log": {
+        "path": "race-observation.GNDa6R/logcat.txt",
+        "bytes": 5307385,
+        "sha256": "b7edd501bbbe52605ec99f6a5a6c35b2943cc035ccc33a7b72c0c1abd7e750c9"
+      },
+      "services": {
+        "path": "race-observation.GNDa6R/services.txt",
+        "bytes": 353971,
+        "sha256": "26b44c6b95d0b93e8e4728230c4be956802cf40871bd30979af987d8ef9b839f"
+      }
+    }
+  },
+  "traceEvents": [
+    "binder:543_A-1231    (    543) [000] .....    44.450502: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount.tests/app.passengercount.RestartRaceTriggerService",
+    "binder:543_A-1231    (    543) [000] .....    44.953655: tracing_mark_write: B|543|realStartServiceLocked: app.passengercount.tests/app.passengercount.RestartRaceTriggerService",
+    "binder:543_11-1464    (    543) [000] .....    44.997808: tracing_mark_write: I|543|startForeground(): {app.passengercount.tests/app.passengercount.RestartRaceTriggerService}",
+    "binder:543_11-1464    (    543) [000] .....    45.020658: tracing_mark_write: G|543|app.passengercount.tests/app.passengercount.RestartRaceTriggerService:10210|foregroundService|2048",
+    "binder:543_11-1464    (    543) [000] .....    45.032281: tracing_mark_write: I|543|stopForeground(): {app.passengercount.tests/app.passengercount.RestartRaceTriggerService}",
+    "binder:543_11-1464    (    543) [000] .....    45.032468: tracing_mark_write: H|543|app.passengercount.tests/app.passengercount.RestartRaceTriggerService:10210|43445665",
+    "binder:543_1B-2354    (    543) [000] .....    45.989565: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:543_16-2336    (    543) [001] .....    46.000453: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:543_7-985     (    543) [000] .....    46.047802: tracing_mark_write: B|543|realStartServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:543_8-986     (    543) [000] .....    46.749264: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:543_4-633     (    543) [000] .....    49.738737: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:543_11-1464    (    543) [000] .....    49.744114: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:0",
+    "binder:543_17-2337    (    543) [000] .....    49.981306: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:543_4-633     (    543) [000] .....    50.001607: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:543_11-1464    (    543) [000] .....    50.163076: tracing_mark_write: B|543|realStartServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:543_A-1231    (    543) [000] .....    50.223290: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/org.chromium.content.app.SandboxedProcessService0:1",
+    "binder:543_7-985     (    543) [000] .....    50.798321: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/.TrackService",
+    "binder:543_7-985     (    543) [000] .....    50.798388: tracing_mark_write: B|543|realStartServiceLocked: app.passengercount/.TrackService",
+    "binder:543_4-633     (    543) [001] .....    50.806615: tracing_mark_write: I|543|startForeground(): {app.passengercount/app.passengercount.TrackService}",
+    "binder:543_4-633     (    543) [001] .....    50.810909: tracing_mark_write: G|543|app.passengercount/app.passengercount.TrackService:10209|foregroundService|8",
+    "binder:543_16-2336    (    543) [000] .n...    63.418774: tracing_mark_write: B|543|startService: intent=Intent { act=app.passengercount.tests.TRIGGER cmp=app.passengercount.tests/app.passengercount.RestartRaceTriggerService }, caller=com.android.shell, fgRequired=true",
+    "binder:543_16-2336    (    543) [000] .....    63.435392: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount.tests/app.passengercount.RestartRaceTriggerService",
+    "binder:543_16-2336    (    543) [000] .....    63.435422: tracing_mark_write: B|543|realStartServiceLocked: app.passengercount.tests/app.passengercount.RestartRaceTriggerService",
+    "ngercount.tests-3357    (   3357) [000] .....    63.446959: tracing_mark_write: B|3357|serviceStart: ServiceArgsData{token=android.os.BinderProxy@a0d129c startId=1 args=Intent { act=app.passengercount.tests.TRIGGER cmp=app.passengercount.tests/app.passengercount.RestartRaceTriggerService }}",
+    "binder:543_15-2015    (    543) [000] .....    63.462385: tracing_mark_write: I|543|startForeground(): {app.passengercount.tests/app.passengercount.RestartRaceTriggerService}",
+    "binder:543_15-2015    (    543) [000] .....    63.469381: tracing_mark_write: G|543|app.passengercount.tests/app.passengercount.RestartRaceTriggerService:10210|foregroundService|2048",
+    "ActivityManager-578     (    543) [000] .....    63.476849: tracing_mark_write: I|543|stopForeground(): {app.passengercount/app.passengercount.TrackService}",
+    "ActivityManager-578     (    543) [000] .....    63.477878: tracing_mark_write: H|543|app.passengercount/app.passengercount.TrackService:10209|133003701",
+    "ActivityManager-578     (    543) [000] .....    64.080719: tracing_mark_write: B|543|bringUpServiceLocked: app.passengercount/.TrackService",
+    "binder:543_10-1463    (    543) [000] .....    64.311654: tracing_mark_write: B|543|realStartServiceLocked: app.passengercount/.TrackService",
+    "binder:543_17-2337    (    543) [000] .....    64.333891: tracing_mark_write: I|543|startForeground(): {app.passengercount/app.passengercount.TrackService}"
+  ],
+  "logExcerpts": {
+    "marker": "12-24 12:34:43.327  3617  3617 I PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-race pid=3617",
+    "death": "12-24 12:34:43.635   543  1362 I ActivityManager: Process app.passengercount:tracking (pid 3617) has died: prcp FGS ",
+    "scheduled": "12-24 12:34:43.638   543  1362 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested",
+    "entering": "12-24 12:34:44.006  3357  3357 I PassengerRaceTrigger: RACE_TRIGGER_ENTER pid=3357 uid=10210",
+    "promoted": "12-24 12:34:44.035  3357  3357 I PassengerRaceTrigger: RACE_TRIGGER_FOREGROUND pid=3357 uid=10210",
+    "reset": "12-24 12:34:44.034   543   578 E AppOps  : Operation not started: uid=10209 pkg=app.passengercount(null) op=START_FOREGROUND",
+    "start": "12-24 12:34:44.659   543   579 I ActivityManager: Start proc 4307:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}",
+    "denied": "12-24 12:34:44.899   543  2337 W ActivityManager: Service.startForeground() not allowed due to mAllowStartForeground false: service app.passengercount/.TrackService"
+  },
+  "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/services/core/java/com/android/server/am/ActiveServices.java",
+  "limits": "Ftrace instant shows executed demotion branch, not exact caller stack or production remedy. Separate emulator timing and memory remain confounds."
+}
