@@ -17,13 +17,13 @@ jobs:
         run: exit 2
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 4
       - name: Verify original diagnostic parent and harness unchanged
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 39922e66e4cbe85c6ef664b2e9c90aae5f4cbad4
-          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n' .github/workflows/api35-full-first-dependent.yml scripts/verify-fresh-trigger-artifact.py)"
+          git merge-base --is-ancestor 39922e66e4cbe85c6ef664b2e9c90aae5f4cbad4 HEAD
+          test "$(git diff --name-only 39922e66e4cbe85c6ef664b2e9c90aae5f4cbad4 HEAD)" = "$(printf '%s\n' .github/workflows/api35-full-first-dependent.yml scripts/prepare-fast-race-observation.py scripts/verify-fresh-trigger-artifact.py)"
           test "$(git hash-object scripts/android-restart-race.sh)" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb
           test "$(git hash-object scripts/analyze-android-restart-race.mjs)" = df14f84861503fd2673c5bf750fca6c72578e168
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
@@ -62,6 +62,8 @@ jobs:
         shell: bash
         run: |
           python3 scripts/prepare-api35-image-memory-contrast.py prepare google-play 4096 scripts/test-android-installed.sh scripts/test-android-installed.image-memory.generated.sh
+          python3 scripts/prepare-fast-race-observation.py scripts/android-restart-race.sh scripts/test-android-installed.image-memory.generated.sh scripts/android-restart-race.fast.generated.sh
+          bash -n scripts/android-restart-race.fast.generated.sh
           bash -n scripts/test-android-installed.image-memory.generated.sh
       - name: First full process death immediately after fresh bootstrap (diagnostic only)
         timeout-minutes: 12
@@ -89,13 +91,13 @@ jobs:
         run: exit 2
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 4
       - name: Verify original diagnostic parent and harness unchanged
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 39922e66e4cbe85c6ef664b2e9c90aae5f4cbad4
-          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n' .github/workflows/api35-full-first-dependent.yml scripts/verify-fresh-trigger-artifact.py)"
+          git merge-base --is-ancestor 39922e66e4cbe85c6ef664b2e9c90aae5f4cbad4 HEAD
+          test "$(git diff --name-only 39922e66e4cbe85c6ef664b2e9c90aae5f4cbad4 HEAD)" = "$(printf '%s\n' .github/workflows/api35-full-first-dependent.yml scripts/prepare-fast-race-observation.py scripts/verify-fresh-trigger-artifact.py)"
           test "$(git hash-object scripts/android-restart-race.sh)" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb
           test "$(git hash-object scripts/analyze-android-restart-race.mjs)" = df14f84861503fd2673c5bf750fca6c72578e168
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
@@ -134,6 +136,8 @@ jobs:
         shell: bash
         run: |
           python3 scripts/prepare-api35-image-memory-contrast.py prepare google-play 4096 scripts/test-android-installed.sh scripts/test-android-installed.image-memory.generated.sh
+          python3 scripts/prepare-fast-race-observation.py scripts/android-restart-race.sh scripts/test-android-installed.image-memory.generated.sh scripts/android-restart-race.fast.generated.sh
+          bash -n scripts/android-restart-race.fast.generated.sh
           bash -n scripts/test-android-installed.image-memory.generated.sh
       - uses: actions/download-artifact@v4
         with:
