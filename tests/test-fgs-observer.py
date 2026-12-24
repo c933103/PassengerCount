@@ -39,7 +39,8 @@ class Test(unittest.TestCase):
   self.assertFalse(o.thread_qualified(o.thread_filter('PID TID CMD\n556 587 ActivityManager\n556 588 ActivityManager',556),556))
   self.assertTrue(o.thread_qualified(o.thread_filter('PID TID CMD\n556 556 system_server\n556 587 ActivityManager\n556 908 binder:556_5',556),556))
  def test_adapter(self):
-  s='EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0\n  # On a bounded control timeout\nadb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!\noriginal gate\n'
-  t=p.render(s);self.assertIn('original gate\n',t);self.assertEqual(t.count('fgs-observe.py'),2);self.assertIn('original exit=$code retained',t)
+  s='EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0\n  # On a bounded control timeout\nadb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!\noriginal gate\n  restart_race split\n  OUT=$original_out\n  restart_race\n'
+  t=p.render(s);self.assertIn('original gate\n',t);self.assertEqual(t.count('fgs-observe.py'),2);self.assertIn('original exit=$code retained',t);self.assertEqual(t.count('looper-phase.py'),5);self.assertEqual(t.count('  restart_race split\n'),1);self.assertEqual(t.count('  restart_race\n'),1);self.assertLess(t.index('looper-phase.py" split-before'),t.index('  restart_race split\n'));self.assertLess(t.index('looper-phase.py" full-before'),t.index('  restart_race\n'))
   with self.assertRaises(ValueError):p.render(s+s)
+  with self.assertRaises(ValueError):p.render(s.replace('  restart_race split\n',''))
 if __name__=='__main__':unittest.main()
