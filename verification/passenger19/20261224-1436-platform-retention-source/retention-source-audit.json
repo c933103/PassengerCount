@@ -1,0 +1,85 @@
+{
+  "scope": "API35 exact-source and 48 abstract retention-only controls; not device or application fix",
+  "tag": "android-15.0.0_r1",
+  "sources": {
+    "ProcessList.java": "f4ed9143138c6ef1120e53c4d019043ca0ab5763ba4b4cc2c96f0370893c7faf",
+    "ProcessStateRecord.java": "d2cb0efb446f6aa4162a48cbe3fd3e851c90ae3eceea9f682c537798cd6f3e9b",
+    "ActiveServices.java": "53c46c8b932221d3d1223c26b9d873b1b718b3d2f80ee2a0114092360a87664d"
+  },
+  "observed": [
+    {
+      "file": "ProcessList.java",
+      "line": 2519,
+      "bodySha256": "5ee854482d1c1f3d19517aecde02a30f28ef5bf24f8cd6bdf901fd6220aead98",
+      "observed": [
+        "same per-package AppStateTracker source initializes ProcessRecord restriction"
+      ]
+    },
+    {
+      "file": "ProcessList.java",
+      "line": 5455,
+      "bodySha256": "6ce90f19ae49f3f1279f7cd1361581d064c3dda2911a6117d1195a83e8349357",
+      "observed": [
+        "uidRec.forEachProcess",
+        "TextUtils.equals(app.info.packageName, packageName)",
+        "app.mState.setBackgroundRestricted(restricted)"
+      ]
+    },
+    {
+      "file": "ProcessStateRecord.java",
+      "line": 1226,
+      "bodySha256": "0c66b68d4d5a01872f713c7806223839504821c9a56f523ff324d91590eac901",
+      "observed": [
+        "return mBackgroundRestricted;"
+      ]
+    },
+    {
+      "file": "ActiveServices.java",
+      "line": 575,
+      "bodySha256": "cf81d803153d36a4e92c09efff512eccc8878b351008b595f25dc74320607dc3",
+      "observed": [
+        "uid, packageName, restricted",
+        "!isForegroundServiceAllowedInBackgroundRestricted(uid, packageName)",
+        "!isTempAllowedByAlarmClock(uid)",
+        "stopAllForegroundServicesLocked(uid, packageName)"
+      ]
+    },
+    {
+      "file": "ActiveServices.java",
+      "line": 1922,
+      "bodySha256": "d0d76fe2b6e479ab78458b8a93bd73c2c6e8c0dd541e6009bb9b1b6ab917f3a8",
+      "observed": [
+        "if (!aa.mAppOnTop)",
+        "isForegroundServiceAllowedInBackgroundRestricted(",
+        "aa.mUid, aa.mPackageName",
+        "stopAllForegroundServicesLocked(aa.mUid, aa.mPackageName)"
+      ]
+    },
+    {
+      "file": "ActiveServices.java",
+      "line": 2115,
+      "bodySha256": "c16413748850fa71696e0533576013bf9e106264016c7a2959f82107e37540cd",
+      "observed": [
+        "uidRec != null",
+        "uidRec.getProcessInPackage(packageName)) != null",
+        "isForegroundServiceAllowedInBackgroundRestricted(app)"
+      ]
+    },
+    {
+      "file": "ActiveServices.java",
+      "line": 7097,
+      "bodySha256": "c0e59d6695523e28b7e1a237b553dedf2c506d9ab1ec092ff91e20b693d5c350",
+      "observed": [
+        "smap.mActiveForegroundApps.removeAt(i)",
+        "mPendingBringups.removeAt(i)",
+        "removeServiceRestartBackoffEnabledLocked(packageName)"
+      ]
+    }
+  ],
+  "abstract_controls": 48,
+  "limitations": [
+    "No observed live AppStateTracker state at demotion; model is not framework implementation.",
+    "Force-stop source removes active foreground bookkeeping independently; model explicitly excludes stopped cases.",
+    "Separate new foreground permission checks not proposed for change. The real candidate needs an exact supervised framework regression and unchanged stock acceptance."
+  ]
+}
