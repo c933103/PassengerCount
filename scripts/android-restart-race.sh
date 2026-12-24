@@ -187,6 +187,26 @@ race_wait_independent_warm() {
   echo 'RACE_WARM_UNVERIFIED' >&2
   return 2
 }
+# Diagnostic-only readiness: the full-process arm must see BOTH deaths in
+# the same fresh scheduling snapshot before sampling native absence.
+race_scheduling_ready() {
+  local log=$1 pid=$2 process=$3 kind=$4 ui_pid=$5 package=$6
+  awk -v pid="$pid" -v process="$process" -v kind="$kind" -v ui_pid="$ui_pid" -v package="$package" '
+    BEGIN { full=(kind=="race" && process!=package) }
+    index($0,"PassengerJournalTest: ALL_PACKAGE_KILL pid=" ui_pid " name=" package) { ui_kill=1 }
+    ui_kill && index($0,"ActivityManager: Process " package " (pid " ui_pid ") has died:") { ui_death=1 }
+    index($0,"PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-" kind " pid=" pid) { marker=1 }
+    marker && index($0,"ActivityManager: Process " process " (pid " pid ") has died:") { death=1 }
+    death && /ActivityManager: Scheduling restart of crashed service app.passengercount\/\.TrackService / { found=1 }
+    death && index($0,"ActivityManager: Start proc ") && (index($0,":" process "/") || index($0,":" package "/")) { restarted=1 }
+    END { exit !(found && (!full || (ui_kill && ui_death && !restarted))) }
+  ' "$log"
+}
+race_absence_ready() {
+  local code=$1 stdout=$2 stderr=$3 log=$4 package=$5 ui_pid=$6
+  [[ "$code" == 1 && ! -s "$stdout" && ! -s "$stderr" ]] &&
+    grep -Fq "ActivityManager: Process $package (pid $ui_pid) has died:" "$log"
+}
 restart_race() {
   [[ "${CI:-}" == true && -n "${EMU_PID:-}" && "${SERIAL:-}" == emulator-5556 ]] || {
     echo 'RACE_ENVIRONMENT_UNVERIFIED: use test-android-installed.sh'; return 2;
@@ -234,12 +254,7 @@ restart_race() {
   # from instrumentation duration. No stopForeground/policy toggle on the target.
   while ((SECONDS<deadline)); do
     race_capture "$OUT/race-scheduling-logcat.txt" logcat -d -v threadtime
-    if awk -v pid="$oldpid" -v process="$process" -v kind="$kind" '
-      index($0,"PassengerJournalTest: SIGKILL_AFTER_DETACH prepare-" kind " pid=" pid) { marker=1 }
-      marker && index($0,"ActivityManager: Process " process " (pid " pid ") has died:") { death=1 }
-      death && /ActivityManager: Scheduling restart of crashed service app.passengercount\/\.TrackService / { found=1 }
-      END { exit !found }
-    ' "$OUT/race-scheduling-logcat.txt"; then scheduled=true; break; fi
+    if race_scheduling_ready "$OUT/race-scheduling-logcat.txt" "$oldpid" "$process" "$kind" "$ui_pid" "$PACKAGE"; then scheduled=true; break; fi
     sleep 0.05
   done
   $scheduled || { echo 'RACE_RESTART_SCHEDULING_UNVERIFIED'; return 2; }
@@ -255,13 +270,9 @@ restart_race() {
       if adb shell pidof "$PACKAGE" "$process" > "$OUT/race-absent-pids.txt" 2> "$OUT/race-absent-pids.stderr"; then
         absence_code=0
       else absence_code=$?; fi
-      # Retain the actual native status even when this observation is rejected.
-      # Diagnostic metadata only: the original gate's command/timing path stays unchanged.
-      if [[ "$independent" == 1 ]]; then
-        printf '%s\n' "$absence_code" > "$OUT/race-absent-pids.exit-code.txt" || true
-      fi
-      if [[ "$absence_code" != 1 || -s "$OUT/race-absent-pids.txt" || -s "$OUT/race-absent-pids.stderr" ]] \
-        || ! grep -Fq "ActivityManager: Process $PACKAGE (pid $ui_pid) has died:" "$OUT/race-scheduling-logcat.txt"; then
+      # Always retain actual native status, including non-independent runs.
+      printf '%s\n' "$absence_code" > "$OUT/race-absent-pids.exit-code.txt" || return 2
+      if ! race_absence_ready "$absence_code" "$OUT/race-absent-pids.txt" "$OUT/race-absent-pids.stderr" "$OUT/race-scheduling-logcat.txt" "$PACKAGE" "$ui_pid"; then
         echo 'RACE_ALL_PROCESS_ABSENCE_UNVERIFIED'; return 2;
       fi
       if [[ "$independent" == 1 ]]; then

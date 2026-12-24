@@ -30,9 +30,9 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 487ad1127c4e1ae0513837907543d09d5659b733
+        test "$(git rev-parse HEAD^)" = b0594b1fc7771d9f6fca55099b9afdb5307b8000
 
-        diff -u <(printf ''%s\n'' .github/workflows/fgs-observer-contrast.yml scripts/looper-phase.py tests/test-looper-phase.py | sort) <(git diff --name-only HEAD^ HEAD
+        diff -u <(printf ''%s\n'' .github/workflows/fgs-observer-contrast.yml scripts/android-restart-race.sh tests/test-race-scheduling-readiness.sh | sort) <(git diff --name-only HEAD^ HEAD
         | sort)
 
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
@@ -56,6 +56,8 @@ jobs:
 
 
         python3 tests/test-looper-phase.py
+
+        bash tests/test-race-scheduling-readiness.sh
 
         '
     - uses: actions/setup-node@v4
