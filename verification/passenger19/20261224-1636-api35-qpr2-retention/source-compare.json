@@ -1,0 +1,59 @@
+{
+  "scope": "source and host model, not device validation",
+  "sources": {
+    "android-15.0.0_r1": {
+      "sha256": "53c46c8b932221d3d1223c26b9d873b1b718b3d2f80ee2a0114092360a87664d",
+      "methods": {
+        "public void updateBackgroundRestrictedForUidPackage(": "cf81d803153d36a4e92c09efff512eccc8878b351008b595f25dc74320607dc3",
+        "void stopAllForegroundServicesLocked(final int uid, final String packageName)": "9b5b1e7dad7dc58c74fd3d3c728a0a07ed3ac3410d8d631247fb7d2eff2de213",
+        "void updateForegroundApps(ServiceMap smap)": "d0d76fe2b6e479ab78458b8a93bd73c2c6e8c0dd541e6009bb9b1b6ab917f3a8",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app)": "e0fefe6dda7df4d0c8886584173701e04323ec949318f97eadd72f00f57144ba",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName)": "c16413748850fa71696e0533576013bf9e106264016c7a2959f82107e37540cd",
+        "void forceStopPackageLocked(String packageName, int userId)": "c0e59d6695523e28b7e1a237b553dedf2c506d9ab1ec092ff91e20b693d5c350",
+        "final void performServiceRestartLocked(ServiceRecord r)": "be1708bd7652492027fe6ac9fc6b70e4a7468cd6e561e7293bab63b216a6598e"
+      }
+    },
+    "android-15.0.0_r26": {
+      "sha256": "57ffe6d837f0fc68b8c42e8067478de46fea0be03cb792af28df860d3eb38d0f",
+      "methods": {
+        "public void updateBackgroundRestrictedForUidPackage(": "cf81d803153d36a4e92c09efff512eccc8878b351008b595f25dc74320607dc3",
+        "void stopAllForegroundServicesLocked(final int uid, final String packageName)": "9b5b1e7dad7dc58c74fd3d3c728a0a07ed3ac3410d8d631247fb7d2eff2de213",
+        "void updateForegroundApps(ServiceMap smap)": "d0d76fe2b6e479ab78458b8a93bd73c2c6e8c0dd541e6009bb9b1b6ab917f3a8",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app)": "e0fefe6dda7df4d0c8886584173701e04323ec949318f97eadd72f00f57144ba",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName)": "c16413748850fa71696e0533576013bf9e106264016c7a2959f82107e37540cd",
+        "void forceStopPackageLocked(String packageName, int userId)": "c0e59d6695523e28b7e1a237b553dedf2c506d9ab1ec092ff91e20b693d5c350",
+        "final void performServiceRestartLocked(ServiceRecord r)": "be1708bd7652492027fe6ac9fc6b70e4a7468cd6e561e7293bab63b216a6598e"
+      }
+    },
+    "android-15.0.0_r36": {
+      "sha256": "57ffe6d837f0fc68b8c42e8067478de46fea0be03cb792af28df860d3eb38d0f",
+      "methods": {
+        "public void updateBackgroundRestrictedForUidPackage(": "cf81d803153d36a4e92c09efff512eccc8878b351008b595f25dc74320607dc3",
+        "void stopAllForegroundServicesLocked(final int uid, final String packageName)": "9b5b1e7dad7dc58c74fd3d3c728a0a07ed3ac3410d8d631247fb7d2eff2de213",
+        "void updateForegroundApps(ServiceMap smap)": "d0d76fe2b6e479ab78458b8a93bd73c2c6e8c0dd541e6009bb9b1b6ab917f3a8",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app)": "e0fefe6dda7df4d0c8886584173701e04323ec949318f97eadd72f00f57144ba",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName)": "c16413748850fa71696e0533576013bf9e106264016c7a2959f82107e37540cd",
+        "void forceStopPackageLocked(String packageName, int userId)": "c0e59d6695523e28b7e1a237b553dedf2c506d9ab1ec092ff91e20b693d5c350",
+        "final void performServiceRestartLocked(ServiceRecord r)": "be1708bd7652492027fe6ac9fc6b70e4a7468cd6e561e7293bab63b216a6598e"
+      }
+    },
+    "android-security-15.0.0_r19": {
+      "sha256": "53c46c8b932221d3d1223c26b9d873b1b718b3d2f80ee2a0114092360a87664d",
+      "methods": {
+        "public void updateBackgroundRestrictedForUidPackage(": "cf81d803153d36a4e92c09efff512eccc8878b351008b595f25dc74320607dc3",
+        "void stopAllForegroundServicesLocked(final int uid, final String packageName)": "9b5b1e7dad7dc58c74fd3d3c728a0a07ed3ac3410d8d631247fb7d2eff2de213",
+        "void updateForegroundApps(ServiceMap smap)": "d0d76fe2b6e479ab78458b8a93bd73c2c6e8c0dd541e6009bb9b1b6ab917f3a8",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app)": "e0fefe6dda7df4d0c8886584173701e04323ec949318f97eadd72f00f57144ba",
+        "private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName)": "c16413748850fa71696e0533576013bf9e106264016c7a2959f82107e37540cd",
+        "void forceStopPackageLocked(String packageName, int userId)": "c0e59d6695523e28b7e1a237b553dedf2c506d9ab1ec092ff91e20b693d5c350",
+        "final void performServiceRestartLocked(ServiceRecord r)": "be1708bd7652492027fe6ac9fc6b70e4a7468cd6e561e7293bab63b216a6598e"
+      }
+    }
+  },
+  "applicationInfoSha256": "8a01087e182b0ae32206ea71c8948a2315e4bb98025a17981fead7237c29fe3d",
+  "patchSha256": "e8ef2bf7a7f5f51601bb7e1da159e4647fa31c11043c4e713ac05dc5d30361f4",
+  "candidateSha256": "ed7f1bb1876e2086e4d18874a009191fddcb931b9e5d5308e8127fc0b287db40",
+  "hostCases": 61440,
+  "intendedChange": 1,
+  "controls": 3
+}

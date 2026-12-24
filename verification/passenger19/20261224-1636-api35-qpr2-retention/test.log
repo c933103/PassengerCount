@@ -1,0 +1,20 @@
+----------
+1. WARNING in /tmp/tmp2h56zm_h/RetentionTest.java (at line 53)
+	if (numToStop > 0 && DEBUG_FOREGROUND_SERVICE) {
+            Slog.i(TAG, "Package " + packageName + "/" + uid
+                    + " in FAS with foreground services");
+        }
+	                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Dead code
+----------
+2. WARNING in /tmp/tmp2h56zm_h/RetentionTest.java (at line 117)
+	if (numToStop > 0 && DEBUG_FOREGROUND_SERVICE) {
+            Slog.i(TAG, "Package " + packageName + "/" + uid
+                    + " in FAS with foreground services");
+        }
+	                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Dead code
+----------
+2 problems (2 warnings)
+Old/new exact extracted stop method cases=61440; deliberately retained valid state=1; unrelated record/default/force-stop controls=3
+New foreground eligibility predicates, actual restart dispatch, and force-stop code are byte-identical. Host model only.
