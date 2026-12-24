@@ -24,6 +24,16 @@ class Test(unittest.TestCase):
  def test_events(self):
   lines=o.event_filter('am_foreground_service_start: app.passengercount/.TrackService\nam_foreground_service_stop: unrelated\nam_foreground_service_denied: app.passengercount/.TrackService\nother app.passengercount/.TrackService')
   self.assertEqual(len(lines),2)
+ def test_lifecycle_and_threads_exact_scope(self):
+  data="""  1000.001 558 591 I am_uid_stopped: 10209
+  1000.002 558 591 I am_uid_stopped: 102090
+  1000.004 558 592 I am_proc_start: [0,6757,10209,app.passengercount:tracking,service,test]
+  1000.005 558 592 I am_proc_start: [0,6758,10209,app.passengercount.tests,service,test]
+  1000.006 558 592 I am_proc_died: [0,6535,app.passengercount:tracking,4,5]
+  1000.007 558 592 I am_proc_start: [0,6757,102090,app.passengercount:tracking,service,test]
+  1000.008 558 592 I other: [10209]\n  1000.009 558 592 I am_uid_state_changed: [10209,3,20,4,0,127,0,gone]"""
+  got=o.lifecycle_filter(data,10209);self.assertEqual([x['tag'] for x in got],['am_uid_stopped','am_proc_start','am_proc_died','am_uid_state_changed']);self.assertEqual(got[0]['tid'],591)
+  self.assertEqual(o.thread_filter('PID TID NAME\n558 591 ActivityManager\n558 592 android.ui\n559 591 wrong\n',558),[{'pid':558,'tid':591,'name':'ActivityManager'},{'pid':558,'tid':592,'name':'android.ui'}])
  def test_adapter(self):
   s='EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0\n  # On a bounded control timeout\nadb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!\noriginal gate\n'
   t=p.render(s);self.assertIn('original gate\n',t);self.assertEqual(t.count('fgs-observe.py'),2);self.assertIn('original exit=$code retained',t)

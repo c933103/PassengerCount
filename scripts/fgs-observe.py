@@ -86,14 +86,62 @@ def decode_report(blob):
     return sorted(rows,key=lambda r:r['elapsedNs'])
 def event_filter(s):
     return [line for line in s.splitlines() if SERVICE in line and re.search(r'\bam_foreground_service_(start|stop|denied|timed_out)\b',line)]
+# EventLogTags.logtags: UID state rows carry one UID; process-start/died
+# carry the exact process name. Avoid unrelated packages and other user IDs.
+UID_TAGS={'am_uid_running','am_uid_active','am_uid_idle','am_uid_stopped','am_uid_state_changed'}
+PROC_TAGS={'am_proc_start','am_proc_died'}
+PACKAGE='app.passengercount'
+EVENT_LINE=re.compile(r'^\s*(\d+(?:\.\d+)?)\s+(\d+)\s+(\d+)\s+[A-Z]\s+(\w+):\s*(.*?)\s*$')
+def lifecycle_filter(text,uid):
+    records=[]
+    for line in text.splitlines():
+        m=EVENT_LINE.match(line)
+        if not m:continue
+        wall,pid,tid,tag,payload=m.groups(); args=[x.strip() for x in (payload[1:-1] if payload.startswith('[') and payload.endswith(']') else payload).split(',')]
+        if tag in UID_TAGS:
+            if not args or args[0]!=str(uid):continue
+        elif tag in PROC_TAGS:
+            idx=3 if tag=='am_proc_start' else 2
+            if len(args)<=idx or args[0]!='0' or not (args[idx]==PACKAGE or args[idx]==PACKAGE+':tracking'):continue
+            if tag=='am_proc_start' and args[2]!=str(uid):continue
+        else:continue
+        records.append({'epoch':wall,'pid':int(pid),'tid':int(tid),'tag':tag,'args':args})
+    return records
+
+def thread_filter(text,pid):
+    rows=[]
+    for line in text.splitlines():
+        fields=line.strip().split(None,2)
+        if len(fields)!=3 or not fields[0].isdigit() or not fields[1].isdigit():continue
+        if int(fields[0])!=pid:continue
+        rows.append({'pid':pid,'tid':int(fields[1]),'name':fields[2]})
+    return rows
+
 def observe(mode,adb,serial,out):
     out.mkdir(parents=True,exist_ok=True)
     if serial!='emulator-5556':raise ValueError('unexpected disposable emulator serial')
     def run(args,stdin=None):
         if stdin is not None and args[0]=='shell':args=[args[0],'-T',*args[1:]]
-        p=subprocess.run([adb,'-s',serial,*args],input=stdin,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
-        return p.returncode,p.stdout,p.stderr
+        try:
+            p=subprocess.run([adb,'-s',serial,*args],input=stdin,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+            return p.returncode,p.stdout,p.stderr
+        except subprocess.TimeoutExpired:
+            return 124,b'',b'bounded ADB observation timed out'
+        except OSError as err:return 127,b'',str(err).encode()
     receipt={}
+    # Passive snapshots before and after the unchanged installed test.
+    rc,b,e=run(['shell','pidof','system_server'])
+    pids=b.decode(errors='replace').strip().split()
+    if rc==0 and len(pids)==1 and pids[0].isdigit():
+        pid=int(pids[0])
+        rc,b,e=run(['shell','ps','-T','-p',str(pid),'-o','PID,TID,NAME'])
+        threads=thread_filter(b.decode(errors='replace'),pid)
+        (out/('threads-'+mode+'.json')).write_text(json.dumps(threads,indent=2)+'\n')
+        receipt['threads']={'exit':rc,'pid':pid,'count':len(threads),'stderr':e.decode(errors='replace')}
+    else:receipt['threads']={'exit':rc,'count':0,'stderr':e.decode(errors='replace')}
+    for op in ('RUN_ANY_IN_BACKGROUND','RUN_IN_BACKGROUND'):
+        rc,b,e=run(['shell','cmd','appops','get',PACKAGE,op])
+        receipt[op]={'exit':rc,'stdout':b.decode(errors='replace'),'stderr':e.decode(errors='replace')}
     if mode=='start':
         rc,b,e=run(['shell','device_config','get','activity_manager','fgs_atom_sample_rate'])
         receipt['sampleRate']={'exit':rc,'value':b.decode(errors='replace').strip()}
@@ -113,6 +161,15 @@ def observe(mode,adb,serial,out):
                 (out/'fgs-atoms.json').write_text(json.dumps(rows,indent=2)+'\n')
                 receipt['atomRows']=len(rows)
                 receipt['positiveControl']=any(r.get('state')==1 and r.get('startNoBinding',-1)>=0 for r in rows)
+                uids={r.get('uid') for r in rows if r.get('state')==1 and r.get('uid',-1)>=10000}
+                if len(uids)==1:
+                    uid=next(iter(uids))
+                    tags=sorted(UID_TAGS|PROC_TAGS)
+                    rc,bb,ee=run(['logcat','-b','events','-d','-v','epoch',*[t+':I' for t in tags],'*:S'])
+                    records=lifecycle_filter(bb.decode(errors='replace'),uid)
+                    (out/'uid-events.json').write_text(json.dumps(records,indent=2)+'\n')
+                    receipt['uidEvents']={'exit':rc,'uid':uid,'count':len(records),'stderr':ee.decode(errors='replace')}
+                else:receipt['uidEvents']={'error':'no unique target UID in positive atom control'}
             except ValueError as err:receipt['parseError']=str(err)
     finally:
         rc,b,e=run(['shell','cmd','stats','config','remove',str(CONFIG)])
