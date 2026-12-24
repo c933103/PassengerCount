@@ -1,0 +1,47 @@
+{
+  "artifactSha256": "980dca04f5a26a64558ddf530505adb10bc326471482f23ba001ad0446a912ee",
+  "members": 165,
+  "identity": {
+    "variant": "api36-google-apis",
+    "properties": {
+      "ro.build.version.sdk": "36",
+      "ro.build.version.security_patch": "2025-07-05",
+      "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys",
+      "ro.build.version.extensions.r": "",
+      "ro.build.version.extensions.s": "",
+      "ro.build.version.extensions.t": "",
+      "ro.build.version.extensions.u": "",
+      "ro.build.version.extensions.v": "",
+      "ro.build.version.extensions.b": ""
+    },
+    "extensionProperties": {
+      "ro.build.version.extensions.r": "",
+      "ro.build.version.extensions.s": "",
+      "ro.build.version.extensions.t": "",
+      "ro.build.version.extensions.u": "",
+      "ro.build.version.extensions.v": "",
+      "ro.build.version.extensions.b": ""
+    },
+    "requestedMiB": 4096,
+    "observedMemTotalKiB": 4014284
+  },
+  "package": {
+    "variant": "api36-google-apis",
+    "package": "system-images;android-36;google_apis;x86_64",
+    "revision": "7",
+    "systemImageBytes": 4415553536,
+    "packageXmlSha256": "d62ab8888cfff8feacd73dbfabdf9cd0e2322ff4509571ed16f2a98e231ee2bd",
+    "sourcePropertiesSha256": "edfc961bd9128fbfea84b4c61aac3a72ea270ca286425e22b3ed01ac759b1fc3",
+    "reportedExtensionLevel": "17"
+  },
+  "page": 4096,
+  "beforeAfterFrameworkHash": "d82d6412c5843131f6992f53021dbcfbd368695bf5fd440edfb2c8a2046a0b5a",
+  "actualFrameworkBytes": 22107164,
+  "api35FrameworkSha256": "1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6",
+  "frameworkIsDifferent": true,
+  "appSha256": "ae0db78a9f3f9a92ce6cdbbd461f64bb4b703dae79be8b3fdf4bf5091bf9fd2b",
+  "testSha256": "4642ba3a16898de78f39fbe6e6b6126404fe4237520d81a64b873eb9ea14c1a7",
+  "bootstrap": "INSTRUMENTATION_RESULT: stream=PHASE_FAIL bootstrap: java.lang.AssertionError: bounded API35 runtime\n\tat app.passengercount.JournalLifecycleInstrumentation.check(JournalLifecycleInstrumentation.java:839)\n\tat app.passengercount.JournalLifecycleInstrumentation.onStart(JournalLifecycleInstrumentation.java:54)\n\tat android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2597)\n\nINSTRUMENTATION_CODE: 0\n",
+  "exitCode": "1",
+  "gpsDecision": "NOT RUN - instrumentation deliberately requires API35; no conclusion about stock API36 GPS restart"
+}
