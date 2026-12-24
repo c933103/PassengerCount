@@ -6,13 +6,30 @@ def make(original, generated_runner, output):
     raw=original.read_text()
     assert hashlib.sha1(b'blob '+str(len(raw.encode())).encode()+b'\0'+raw.encode()).hexdigest()=='f30b0be0c39cbb0e7417af57364b7236d0d97dfb'
     old='race_capture "$OUT/race-scheduling-logcat.txt" logcat -d -v threadtime'
-    new=old+" 'PassengerJournalTest:I' 'ActivityManager:I' '*:S'"
+    # The harness already runs an adb logcat stream before preparing the
+    # fixture. Read that host stream instead of a new synchronous adb dump.
+    # Never claim absence, scheduling, or a trigger from the stream alone.
+    new="""if ! kill -0 "$LOG_PID" 2>/dev/null; then echo 'RACE_LIVE_LOG_STREAM_UNAVAILABLE'; return 2; fi
+    if ! awk '$6 == "PassengerJournalTest:" || $6 == "ActivityManager:"' "$OUT/logcat-live.txt" > "$OUT/race-scheduling-logcat.txt" 2> "$OUT/race-scheduling-logcat.txt.stderr"; then
+      echo 'RACE_LIVE_LOG_SNAPSHOT_FAILED'; return 2
+    fi
+    printf '0\\n' > "$OUT/race-scheduling-logcat.txt.exit-code.txt" """
     assert raw.count(old)==1
-    output.write_text(raw.replace(old,new))
+    candidate=raw.replace(old,new)
+    before='if awk -v pid="$oldpid" -v process="$process" -v kind="$kind" \''
+    after='if awk -v pid="$oldpid" -v process="$process" -v kind="$kind" -v ui="$ui_pid" \''
+    assert candidate.count(before)==1
+    candidate=candidate.replace(before,after)
+    before='      END { exit !found }'
+    after="""      index($0,"ActivityManager: Process app.passengercount (pid " ui ") has died:") { uiDeath=1 }
+      END { exit !(found && (kind == "split" || process == "app.passengercount" || uiDeath)) }"""
+    assert candidate.count(before)==1
+    candidate=candidate.replace(before,after)
+    output.write_text(candidate)
     runner=generated_runner.read_text()
     old_source='source "$ROOT/scripts/android-restart-race.sh"'
     assert runner.count(old_source)==2
     assert output.name=='android-restart-race.fast.generated.sh'
     generated_runner.write_text(runner.replace(old_source,'source "$ROOT/scripts/'+output.name+'"'))
-    print('Original gate unchanged; generated diagnostic files',hashlib.sha256(output.read_bytes()).hexdigest(),hashlib.sha256(generated_runner.read_bytes()).hexdigest())
+    print('Original gate unchanged; host-stream witness diagnostic files',hashlib.sha256(output.read_bytes()).hexdigest(),hashlib.sha256(generated_runner.read_bytes()).hexdigest())
 if __name__=='__main__':make(*sys.argv[1:])
