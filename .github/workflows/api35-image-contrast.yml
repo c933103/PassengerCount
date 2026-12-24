@@ -1,149 +1,96 @@
-name: PassengerCount API35 stock image extension contrast (diagnostic)
-on:
+name: PassengerCount API36 stock contrast (diagnostic only; original API35 acceptance unchanged)
+'on':
   push:
-    branches: [diagnostic/passenger19-api35-image-contrast-20261223]
+    branches:
+    - diagnostic/passenger19-api35-image-contrast-20261223
+    paths:
+    - .github/workflows/api35-image-contrast.yml
+    - scripts/prepare-api36-stock-contrast.py
+    - tests/test-api36-stock-contrast.py
 permissions:
   contents: read
+  actions: read
 jobs:
-  build:
-    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - name: Only the existing disposable GitHub-hosted runner
-        if: runner.environment != 'github-hosted'
-        run: exit 2
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Verify exact integration baseline and diagnostic-only file set
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = db41e925eb55f249cb9c6d469ce4aeffeac723ba
-          diff -u <(printf '%s\n' .github/workflows/api35-image-contrast.yml scripts/prepare-api35-extension-contrast.py tests/test-api35-extension-contrast.py tests/test-api35-image-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
-          test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
-          python3 tests/test-api35-image-contrast.py
-          python3 tests/test-api35-extension-contrast.py
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run test:native
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
-      - name: Generate ephemeral validation signing key
-        run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/passengercount-validation.jks" -storepass validation123 -keypass validation123 -alias passengercount -keyalg RSA -keysize 2048 -validity 30 -dname "CN=PassengerCount validation"
-      - name: Build Android APK
-        env:
-          SIGNING_KEYSTORE: ${{ runner.temp }}/passengercount-validation.jks
-          SIGNING_STORE_PASSWORD: validation123
-          SIGNING_KEY_PASSWORD: validation123
-          SIGNING_KEY_ALIAS: passengercount
-        run: bash android/build.sh
-      - name: Build test-only Android lifecycle instrumentation
-        env:
-          SIGNING_KEYSTORE: ${{ runner.temp }}/passengercount-validation.jks
-          SIGNING_STORE_PASSWORD: validation123
-          SIGNING_KEY_PASSWORD: validation123
-          SIGNING_KEY_ALIAS: passengercount
-        run: bash scripts/build-android-tests.sh
-      - name: Record one APK pair for both arms
-        shell: bash
-        run: |
-          (cd android/build && sha256sum PassengerCount.apk lifecycle-tests/PassengerCount-lifecycle-tests.apk > contrast-apks.sha256)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: contrast-apk-pair-${{ github.sha }}
-          path: |
-            android/build/PassengerCount.apk
-            android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk
-            android/build/contrast-apks.sha256
-          if-no-files-found: error
   contrast:
     if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [google-apis, google-apis-ext15]
     steps:
-      - name: Only the existing disposable GitHub-hosted runner
-        if: runner.environment != 'github-hosted'
-        run: exit 2
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Verify exact integration baseline and diagnostic-only file set
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = db41e925eb55f249cb9c6d469ce4aeffeac723ba
-          diff -u <(printf '%s\n' .github/workflows/api35-image-contrast.yml scripts/prepare-api35-extension-contrast.py tests/test-api35-extension-contrast.py tests/test-api35-image-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
-          test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
-          python3 tests/test-api35-image-contrast.py
-          python3 tests/test-api35-extension-contrast.py
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: contrast-apk-pair-${{ github.sha }}
-          path: android/build
-      - name: Verify the identical APK pair before any device work
-        shell: bash
-        run: |
-          (cd android/build && sha256sum -c contrast-apks.sha256)
-      # Public GitHub-hosted Ubuntu 24.04 VMs support accelerated Android emulators.
-      # Give only the current ephemeral runner user rw on an existing KVM device;
-      # never chmod 0666, create a fake device, or request software emulation.
-      - name: Diagnose KVM and grant runner-only access
-        shell: bash
-        run: bash scripts/ensure-android-kvm.sh lifecycle
-      # Headless Android emulator's QEMU loader still needs libpulse.so.0
-      # even when started with -no-audio. Use Ubuntu's signed distro package;
-      # do not downgrade the emulator or weaken KVM acceleration checks.
-      - name: Install headless Android emulator runtime dependency
-        shell: bash
-        run: |
-          set -euo pipefail
-          {
-            if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then
-              sudo -n apt-get update -qq
-              sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
-            fi
-            dpkg-query -W -f='${Package} ${Version} ${Status}\\n' libpulse0
-            if ! ldconfig -p | grep -F 'libpulse.so.0 '; then
-              echo 'EMULATOR_DEPENDENCY_MISSING: libpulse.so.0 is not resolvable'
-              exit 2
-            fi
-            echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'
-          } 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt
-      - name: Generate exact original gate with isolated stock image selector
-        env:
-          PASSENGER_IMAGE_VARIANT: ${{ matrix.image }}
-        shell: bash
-        run: |
-          python3 scripts/prepare-api35-extension-contrast.py prepare "$PASSENGER_IMAGE_VARIANT" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh
-          bash -n scripts/test-android-installed.image-contrast.generated.sh
-      - name: Run the existing API35 full journal and restart assertions
-        id: installed
-        timeout-minutes: 12
-        env:
-          PASSENGER_RESTART_RACE: '1'
-          PASSENGER_IMAGE_VARIANT: ${{ matrix.image }}
-        run: bash scripts/test-android-installed.image-contrast.generated.sh
-      - name: Preserve variant-specific evidence even on original gate failure
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: PassengerCount-API35-image-contrast-${{ matrix.image }}-${{ github.sha }}
-          path: android/build/lifecycle-evidence
-          if-no-files-found: warn
+    - name: Only the existing disposable GitHub-hosted runner
+      if: runner.environment != 'github-hosted'
+      run: exit 2
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+        persist-credentials: false
+    - name: Verify exact integration baseline and diagnostic-only file set
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD^)" = dc631415ab80703badb3c5d1b62db538d4d033d2
+        diff -u <(printf '%s\n' .github/workflows/api35-image-contrast.yml scripts/prepare-api36-stock-contrast.py tests/test-api36-stock-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+        test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
+        test "$(git hash-object scripts/prepare-api35-extension-contrast.py)" = cce1b48f166f77915baf9064ed8c626b64e586ee
+        python3 tests/test-api35-image-contrast.py
+        python3 tests/test-api35-extension-contrast.py
+        python3 tests/test-api36-stock-contrast.py
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+    - uses: actions/download-artifact@v4
+      with:
+        name: contrast-apk-pair-dc631415ab80703badb3c5d1b62db538d4d033d2
+        path: android/build
+        run-id: 51622197829
+        repository: c933103/PassengerCount
+        github-token: ${{ github.token }}
+    - name: Verify the identical APK pair before any device work
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd android/build
+        printf '%s  %s\n' ae0db78a9f3f9a92ce6cdbbd461f64bb4b703dae79be8b3fdf4bf5091bf9fd2b PassengerCount.apk 4642ba3a16898de78f39fbe6e6b6126404fe4237520d81a64b873eb9ea14c1a7 lifecycle-tests/PassengerCount-lifecycle-tests.apk | sha256sum -c -
+        sha256sum -c contrast-apks.sha256
+    - name: Diagnose KVM and grant runner-only access
+      shell: bash
+      run: bash scripts/ensure-android-kvm.sh lifecycle
+    - name: Install headless Android emulator runtime dependency
+      shell: bash
+      run: |
+        set -euo pipefail
+        {
+          if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then
+            sudo -n apt-get update -qq
+            sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
+          fi
+          dpkg-query -W -f='${Package} ${Version} ${Status}\\n' libpulse0
+          if ! ldconfig -p | grep -F 'libpulse.so.0 '; then
+            echo 'EMULATOR_DEPENDENCY_MISSING: libpulse.so.0 is not resolvable'
+            exit 2
+          fi
+          echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'
+        } 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt
+    - name: Generate isolated API36 comparison; preserve original API35 source
+      env:
+        PASSENGER_IMAGE_VARIANT: api36-google-apis
+      shell: bash
+      run: |
+        python3 scripts/prepare-api36-stock-contrast.py prepare "$PASSENGER_IMAGE_VARIANT" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh
+        bash -n scripts/test-android-installed.image-contrast.generated.sh
+    - name: Run API36 diagnostic with original journal and restart assertions
+      id: installed
+      timeout-minutes: 12
+      env:
+        PASSENGER_RESTART_RACE: '1'
+        PASSENGER_IMAGE_VARIANT: api36-google-apis
+      run: bash scripts/test-android-installed.image-contrast.generated.sh
+    - name: Preserve variant-specific evidence even on original gate failure
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: PassengerCount-API36-stock-contrast-${{ github.sha }}
+        path: android/build/lifecycle-evidence
+        if-no-files-found: warn
