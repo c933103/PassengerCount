@@ -1,0 +1,174 @@
+{
+  "android-15.0.0_r36": {
+    "source_sha256": "57ffe6d837f0fc68b8c42e8067478de46fea0be03cb792af28df860d3eb38d0f",
+    "source_url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r36/services/core/java/com/android/server/am/ActiveServices.java",
+    "method_sha256": {
+      "updateBackgroundRestrictedForUidPackage": [
+        "9a3ff2530ea209cf9315fa4262878a2cba79f6d0ce1b091977984ce8e0a3c6ca"
+      ],
+      "updateForegroundApps": [
+        "b461acc58fd48c89f3456e5cb872cde9374f110d3a5dc44c1a36fa6f8bc26c38"
+      ],
+      "stopAllForegroundServicesLocked": [
+        "4d82b966cb1b69169a6f29164d6375eab1b8cf0260aa73e4f92d17f71c3b8d8f"
+      ],
+      "isForegroundServiceAllowedInBackgroundRestricted": [
+        "9fc8d4b76b50adadf6fa0367c3c9c93075ca931e1316d0bb56cada0a11705593",
+        "765569eba88a0884fa61203a0407299d9a23d527b00aa72a190259437f40433f"
+      ],
+      "performServiceRestartLocked": [
+        "7418f8348cd4cb16c65160828f0c08250c11fa199dea5263566977e50ea7d207"
+      ],
+      "resetFgsRestrictionLocked": [
+        "feda6e1bbc5eceb3697e1698be5bf44e674edac68336a461527bce176535b9d7"
+      ],
+      "scheduleServiceRestartLocked": [
+        "d04e3d7ded879ba799505b62c04c02251ccc5feb44037d61622553345d6fcb4f"
+      ],
+      "setFgsRestrictionLocked": [
+        "c04fed639307d05c19dc1e6423e0da2781f48ea21b4faae92b987e4e35268acb",
+        "22aab985e25893ab744203defc97e7ddcc96684f0f8c5c654db78eb9ec9969a6"
+      ],
+      "forceStopPackageLocked": [
+        "400780e63681f3473b6b10191b20181a99428ed9fb0e935432e577a19b85d921"
+      ],
+      "notifyActiveMediaForegroundServiceLocked": [
+        "545adacd71315fbcf4ea65ba15e29624134ae714a190251c3fc24aa240af6a1a"
+      ]
+    },
+    "uid_without_process_denied": true,
+    "both_restriction_call_sites_still_demote": true,
+    "media_specific_system_repromotion": true,
+    "oom_batch_on_restart": false,
+    "defer_frozen_connections_on_restart": false
+  },
+  "android-16.0.0_r1": {
+    "source_sha256": "64df5e8de4b4d99572f139ab27fe49ef6b542d0daf6b75304b4a3ae41204eedc",
+    "source_url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActiveServices.java",
+    "method_sha256": {
+      "updateBackgroundRestrictedForUidPackage": [
+        "9a3ff2530ea209cf9315fa4262878a2cba79f6d0ce1b091977984ce8e0a3c6ca"
+      ],
+      "updateForegroundApps": [
+        "b461acc58fd48c89f3456e5cb872cde9374f110d3a5dc44c1a36fa6f8bc26c38"
+      ],
+      "stopAllForegroundServicesLocked": [
+        "23723636744d1dcc209f1b2dd98bdef67ea836d0c8c32a950749b5655f3ef4ca"
+      ],
+      "isForegroundServiceAllowedInBackgroundRestricted": [
+        "9fc8d4b76b50adadf6fa0367c3c9c93075ca931e1316d0bb56cada0a11705593",
+        "765569eba88a0884fa61203a0407299d9a23d527b00aa72a190259437f40433f"
+      ],
+      "performServiceRestartLocked": [
+        "7418f8348cd4cb16c65160828f0c08250c11fa199dea5263566977e50ea7d207"
+      ],
+      "resetFgsRestrictionLocked": [
+        "feda6e1bbc5eceb3697e1698be5bf44e674edac68336a461527bce176535b9d7"
+      ],
+      "scheduleServiceRestartLocked": [
+        "d04e3d7ded879ba799505b62c04c02251ccc5feb44037d61622553345d6fcb4f"
+      ],
+      "setFgsRestrictionLocked": [
+        "c04fed639307d05c19dc1e6423e0da2781f48ea21b4faae92b987e4e35268acb",
+        "2784c4219791fabb1410de3e506927a6741d3e5c1e4af35350617489f5e60935"
+      ],
+      "forceStopPackageLocked": [
+        "400780e63681f3473b6b10191b20181a99428ed9fb0e935432e577a19b85d921"
+      ],
+      "notifyActiveMediaForegroundServiceLocked": [
+        "53fac05a75ab15e9ba86c032ab0ef874c2783a08ffc30437e4e5376aaddb4f54"
+      ]
+    },
+    "uid_without_process_denied": true,
+    "both_restriction_call_sites_still_demote": true,
+    "media_specific_system_repromotion": true,
+    "oom_batch_on_restart": false,
+    "defer_frozen_connections_on_restart": false
+  },
+  "android-16.0.0_r4": {
+    "source_sha256": "47f1d84a31b4d873e1d7145678774d8d270ba637056cdb35aa993348c69fed5f",
+    "source_url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r4/services/core/java/com/android/server/am/ActiveServices.java",
+    "method_sha256": {
+      "updateBackgroundRestrictedForUidPackage": [
+        "9a3ff2530ea209cf9315fa4262878a2cba79f6d0ce1b091977984ce8e0a3c6ca"
+      ],
+      "updateForegroundApps": [
+        "b461acc58fd48c89f3456e5cb872cde9374f110d3a5dc44c1a36fa6f8bc26c38"
+      ],
+      "stopAllForegroundServicesLocked": [
+        "8fffec0b6da11dd4a8b49ca3e5e8f1bd55cfad7f40435e81a1ac5cec2e10cdc1"
+      ],
+      "isForegroundServiceAllowedInBackgroundRestricted": [
+        "4dcb8e2e6c8f02269f184b15c16983d63c47dff954e26410225d614c92782e73",
+        "765569eba88a0884fa61203a0407299d9a23d527b00aa72a190259437f40433f"
+      ],
+      "performServiceRestartLocked": [
+        "29d29672efff29ca3fd6aa3612c69987c4325d9742e2554f9099c49343fe8543"
+      ],
+      "resetFgsRestrictionLocked": [
+        "feda6e1bbc5eceb3697e1698be5bf44e674edac68336a461527bce176535b9d7"
+      ],
+      "scheduleServiceRestartLocked": [
+        "d77e6046fc29392fd71f3deea1b11001293b75ae56db27c5604f136d3e4090a5"
+      ],
+      "setFgsRestrictionLocked": [
+        "570e36e445d042407055f88f75020739495a83b064a1dc3893f6f87acf29c377",
+        "02ed89358a84714693028fd534786a08f695876bf5261ed97db00ac5988c5597"
+      ],
+      "forceStopPackageLocked": [
+        "400780e63681f3473b6b10191b20181a99428ed9fb0e935432e577a19b85d921"
+      ],
+      "notifyActiveMediaForegroundServiceLocked": [
+        "cecb9e3609b25594547942a19e1bce84672a1edd281cab04782bd1f8986511f0"
+      ]
+    },
+    "uid_without_process_denied": true,
+    "both_restriction_call_sites_still_demote": true,
+    "media_specific_system_repromotion": true,
+    "oom_batch_on_restart": true,
+    "defer_frozen_connections_on_restart": false
+  },
+  "android-17.0.0_r1": {
+    "source_sha256": "bd27258e4fd4bacec2924fdd6366166104f5961c6600945ae2aedb0163aca7db",
+    "source_url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r1/services/core/java/com/android/server/am/ActiveServices.java",
+    "method_sha256": {
+      "updateBackgroundRestrictedForUidPackage": [
+        "9a3ff2530ea209cf9315fa4262878a2cba79f6d0ce1b091977984ce8e0a3c6ca"
+      ],
+      "updateForegroundApps": [
+        "b461acc58fd48c89f3456e5cb872cde9374f110d3a5dc44c1a36fa6f8bc26c38"
+      ],
+      "stopAllForegroundServicesLocked": [
+        "ac903489c9a3299a84c0c8b972c8f70949673690412922c1413dcfce84718f99"
+      ],
+      "isForegroundServiceAllowedInBackgroundRestricted": [
+        "4dcb8e2e6c8f02269f184b15c16983d63c47dff954e26410225d614c92782e73",
+        "765569eba88a0884fa61203a0407299d9a23d527b00aa72a190259437f40433f"
+      ],
+      "performServiceRestartLocked": [
+        "71a259557f4591d6e0cd9898546019bd29a17293dab3ff67c6bb56bc2707dd89"
+      ],
+      "resetFgsRestrictionLocked": [
+        "feda6e1bbc5eceb3697e1698be5bf44e674edac68336a461527bce176535b9d7"
+      ],
+      "scheduleServiceRestartLocked": [
+        "d77e6046fc29392fd71f3deea1b11001293b75ae56db27c5604f136d3e4090a5"
+      ],
+      "setFgsRestrictionLocked": [
+        "570e36e445d042407055f88f75020739495a83b064a1dc3893f6f87acf29c377",
+        "5cec1d61d40e4ec4b7b63035c6927d8cf7721af6c75c02d15876d098779d42be"
+      ],
+      "forceStopPackageLocked": [
+        "400780e63681f3473b6b10191b20181a99428ed9fb0e935432e577a19b85d921"
+      ],
+      "notifyActiveMediaForegroundServiceLocked": [
+        "d34eb6ea5e5f87e8baf775736ac99aba7f62c1b0f90c85fb65472f0cfe8af972"
+      ]
+    },
+    "uid_without_process_denied": true,
+    "both_restriction_call_sites_still_demote": true,
+    "media_specific_system_repromotion": true,
+    "oom_batch_on_restart": true,
+    "defer_frozen_connections_on_restart": true
+  }
+}
