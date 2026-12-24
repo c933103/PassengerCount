@@ -1,4 +1,4 @@
-name: PassengerCount API35 dependent fresh full-process-first streamed-witness and stock AM trace contrast (serial-scoped adb executable) (diagnostic only)
+name: PassengerCount API35 dependent fresh full-process-first streamed-witness and stock AM trace contrast (full-history parent guard, serial-scoped adb executable) (diagnostic only)
 on:
   push:
     branches: [diagnostic/passenger19-api35-image-memory-contrast-20261223]
@@ -17,7 +17,7 @@ jobs:
         run: exit 2
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 0
       - name: Verify original diagnostic parent and harness unchanged
         shell: bash
         run: |
@@ -91,7 +91,7 @@ jobs:
         run: exit 2
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 0
       - name: Verify original diagnostic parent and harness unchanged
         shell: bash
         run: |
