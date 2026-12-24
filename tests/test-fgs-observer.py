@@ -1,0 +1,31 @@
+import importlib.util, pathlib, unittest, subprocess, tempfile
+root=pathlib.Path(__file__).resolve().parent
+# Local and repo layouts.
+script=root if (root/'fgs-observe.py').exists() else root.parent/'scripts'
+def module(name):
+ spec=importlib.util.spec_from_file_location(name,script/(name+'.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+o=module('fgs-observe');p=module('prepare-fgs-observation')
+def atom(state=1,name=o.SERVICE,reason=12):
+ return o.data(60,o.num(1,12345)+o.data(2,name)+o.num(3,state)+o.num(5,reason)+o.num(33,reason)+o.num(37,1))
+def event(a=atom(),ts=100):
+ return o.num(1,ts)+o.data(2,a)
+def report(items,id=o.CONFIG,metric=o.METRIC):
+ return o.data(1,o.num(1,2000)+o.num(2,id))+o.data(2,o.data(1,o.num(1,metric)+o.data(4,b''.join(o.data(1,x) for x in items))))
+class Test(unittest.TestCase):
+ def test_config(self):
+  c=o.config();self.assertEqual(o.one(c,1),o.CONFIG);self.assertEqual(o.one(c,12),b'AID_SYSTEM');self.assertEqual(o.one(c,15),900);self.assertEqual(o.one(c,16),0)
+  m=o.one(o.one(c,7),2);self.assertEqual(o.one(m,1),60);self.assertEqual(o.one(o.one(m,2),4),o.SERVICE.encode())
+ def test_direct_and_aggregate(self):
+  r=o.decode_report(report([event(atom(3,reason=-1),300),o.data(4,o.data(1,atom())+o.num(2,100)+o.data(2,o.vi(200)))]))
+  self.assertEqual([row['elapsedNs'] for row in r],[100,200,300]);self.assertEqual([row['startNoBinding'] for row in r],[12,12,-1])
+ def test_fail_closed(self):
+  for b in (report([event(atom(name='unrelated'))]),report([event()],id=2),report([event()],metric=3),report([event(ts=0)]),report([event(atom(state=0))]),report([event()])[:-1],report([event()+o.data(2,atom())])):
+   with self.assertRaises(ValueError):o.decode_report(b)
+ def test_events(self):
+  lines=o.event_filter('am_foreground_service_start: app.passengercount/.TrackService\nam_foreground_service_stop: unrelated\nam_foreground_service_denied: app.passengercount/.TrackService\nother app.passengercount/.TrackService')
+  self.assertEqual(len(lines),2)
+ def test_adapter(self):
+  s='EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0\n  # On a bounded control timeout\nadb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!\noriginal gate\n'
+  t=p.render(s);self.assertIn('original gate\n',t);self.assertEqual(t.count('fgs-observe.py'),2);self.assertIn('original exit=$code retained',t)
+  with self.assertRaises(ValueError):p.render(s+s)
+if __name__=='__main__':unittest.main()
