@@ -38,6 +38,12 @@ class Contrast(unittest.TestCase):
   with self.assertRaises(ValueError):m.validate_image('api36-google-apis',self.p)
  def test_valid_guest(self):
   self.guest();self.assertEqual(m.validate_guest('api36-google-apis',self.p)['observedMemTotalKiB'],4014392)
+ def test_workflow_immutable_apks_and_isolation(self):
+  w=(ROOT/'.github/workflows/api36-stock-contrast.yml').read_text()
+  for needle in ('diagnostic/passenger19-api35-image-contrast-20261223','run-id: 51622197829','contrast-apk-pair-dc631415ab80703badb3c5d1b62db538d4d033d2','ae0db78a9f3f9a92ce6cdbbd461f64bb4b703dae79be8b3fdf4bf5091bf9fd2b','4642ba3a16898de78f39fbe6e6b6126404fe4237520d81a64b873eb9ea14c1a7','PASSENGER_RESTART_RACE:', 'timeout-minutes: 12','prepare-api36-stock-contrast.py'):
+   self.assertIn(needle,w)
+  self.assertNotIn('continue-on-error',w)
+  self.assertNotIn('Generate ephemeral validation signing key',w)
  def test_wrong_guest(self):
   for args in [('35',4014392,'stock'),('36',2600000,'stock'),('36',4014392,'')]:
    self.guest(*args)
