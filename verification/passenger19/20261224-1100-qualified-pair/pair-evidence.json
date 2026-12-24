@@ -1,0 +1,200 @@
+{
+  "triggered.zip": {
+    "artifactSHA256": "69010d0e358d67add202da267f82aebd3edebb7b87fcf01f382e2b752d7c4247",
+    "members": 219,
+    "result": {
+      "outcome": "automatic-restart-denied",
+      "oldPid": "3376",
+      "newPid": "4298",
+      "interleaved": true,
+      "cleanupDuringAbsence": true,
+      "triggerBeforeCleanup": true,
+      "foreground": false,
+      "lines": {
+        "marker": 42773,
+        "death": 42781,
+        "scheduled": 42782,
+        "entering": 42890,
+        "promoted": 42893,
+        "reset": 42892,
+        "start": 42987,
+        "denied": 43006
+      },
+      "fullAbsenceReceiptVerified": null,
+      "comparisonEligible": null,
+      "comparisonTiming": null,
+      "pairProvenance": null
+    },
+    "logSHA256": "0e5d3abcf7d7bcef019e89b1baa45ab11828ccdbe06b86270fc6b1d333600906",
+    "servicesSHA256": "96650462fd5a2828c0b52bdcc3c6bfec1bee740e9d4f930f602c56b7ab4a1bb0",
+    "receipt": {
+      "race-process-scope.txt": "ALL_PACKAGE_PROCESSES_ABSENT before_helper=true\n",
+      "race-absent-pids.txt": "",
+      "race-absent-pids.stderr": "",
+      "race-absent-pids.exit-code.txt": "1\n",
+      "apk-sha256.txt": "61870b7166c0235c48a3926ef71762d05e574d619ba58d717a43028ce829f624  /home/runner/work/PassengerCount/PassengerCount/android/build/PassengerCount.apk\nea33f63c530d2de4f929343a4ad6b6e247d5df3a98119bd6803edb5d9852ccfa  /home/runner/work/PassengerCount/PassengerCount/android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk\n",
+      "device-fingerprint.txt": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.036/12592187:user/release-keys\n",
+      "source.txt": "8a3cb3f739e2ffe6a2044f563653f5ec045aeb3f\n8d0872e87ca86547e1d1929a5c8642c33c412c75\n",
+      "race-trigger-slot.json": "{\n  \"kind\": \"host-timing-observation-not-acceptance\",\n  \"clock\": \"time.monotonic_ns\",\n  \"clockImplementation\": \"clock_gettime(CLOCK_MONOTONIC)\",\n  \"clockResolutionSeconds\": 1e-09,\n  \"limitations\": [\n    \"Host timestamps bracket command slots, not device events.\",\n    \"Separate emulator boot/warmup, scheduling and memory pressure are uncontrolled confounds.\",\n    \"Idle replay is not timing equality or a causal/acceptance result.\"\n  ],\n  \"mode\": \"triggered\",\n  \"status\": \"measured\",\n  \"verifiedAbsenceNs\": 133475565973,\n  \"slotStartNs\": 133510898600,\n  \"slotEndNs\": 133603435516,\n  \"elapsedNs\": 92536916,\n  \"captureExitCode\": 0\n}\n"
+    },
+    "targetLogLines": {
+      "42781": "12-24 10:36:30.624   544   807 I ActivityManager: Process app.passengercount:tracking (pid 3376) has died: prcp FGS ",
+      "42782": "12-24 10:36:30.632   544   807 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested",
+      "42838": "12-24 10:36:31.064   544  1701 I ActivityManager: Process app.passengercount (pid 3248) has died: prev LAST",
+      "42888": "12-24 10:36:31.261   544  1720 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.shell; callingUid: 2000; uidState: CEM ; uidBFSL: n/a; intent: Intent { act=app.passengercount.tests.TRIGGER cmp=app.passengercount.tests/app.passengercount.RestartRaceTriggerService }; code:SYSTEM_UID; tempAllowListReason:<,reasonCode:SYSTEM_ALLOW_LISTED,duration:9223372036854775807,callingUid:-1>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]",
+      "42890": "12-24 10:36:31.275  3199  3199 I PassengerRaceTrigger: RACE_TRIGGER_ENTER pid=3199 uid=10210",
+      "42892": "12-24 10:36:31.280   544   576 E AppOps  : Operation not started: uid=10209 pkg=app.passengercount(null) op=START_FOREGROUND",
+      "42893": "12-24 10:36:31.281  3199  3199 I PassengerRaceTrigger: RACE_TRIGGER_FOREGROUND pid=3199 uid=10210",
+      "42987": "12-24 10:36:31.656   544   577 I ActivityManager: Start proc 4298:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}",
+      "43005": "12-24 10:36:31.750   544  1713 W ActivityManager: Background started FGS: Disallowed [callingPackage: app.passengercount; callingUid: 10209; uidState: SVC ; uidBFSL: n/a; intent: Intent { act=app.passengercount.START_TRACK cmp=app.passengercount/.TrackService }; code:DENIED; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:1; bindFromPackage:null: isBindService:false]",
+      "43006": "12-24 10:36:31.750   544  1713 W ActivityManager: Service.startForeground() not allowed due to mAllowStartForeground false: service app.passengercount/.TrackService",
+      "43008": "12-24 10:36:31.768  4298  4298 E PassengerTrack: android.app.ForegroundServiceStartNotAllowedException: Service.startForeground() not allowed due to mAllowStartForeground false: service app.passengercount/.TrackService"
+    },
+    "servicesFields": [
+      [
+        "  * ServiceRecord{cbf7953 u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    infoAllowStartForeground=null",
+        "    isForeground=false foregroundId=19 types=0x00000000 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)"
+      ],
+      [
+        "  * Restarting ServiceRecord{cbf7953 u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    infoAllowStartForeground=null",
+        "    isForeground=false foregroundId=19 types=0x00000000 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)"
+      ]
+    ]
+  },
+  "control.zip": {
+    "artifactSHA256": "4a4ed74b7c12278cd93f6bed1e03cdd1147c01f53b7bb00b4411bdfb2d3f322c",
+    "members": 233,
+    "result": {
+      "outcome": "foreground-observed-no-trigger",
+      "oldPid": "3224",
+      "newPid": "4142",
+      "interleaved": false,
+      "cleanupDuringAbsence": false,
+      "triggerBeforeCleanup": false,
+      "foreground": true,
+      "lines": {
+        "marker": 41689,
+        "death": 41933,
+        "scheduled": 41934,
+        "entering": -1,
+        "promoted": -1,
+        "reset": -1,
+        "start": 42360,
+        "denied": -1
+      },
+      "fullAbsenceReceiptVerified": true,
+      "comparisonEligible": true,
+      "comparisonTiming": {
+        "status": "host-deadline-targeted-not-equivalent",
+        "clock": "time.monotonic_ns",
+        "timingEqualityEstablished": false,
+        "firstServicesAlignment": {
+          "kind": "host-timing-observation-not-acceptance",
+          "clock": "time.monotonic_ns",
+          "clockImplementation": "clock_gettime(CLOCK_MONOTONIC)",
+          "clockResolutionSeconds": 1e-09,
+          "limitations": [
+            "Host timestamps bracket command slots, not device events.",
+            "Separate emulator boot/warmup, scheduling and memory pressure are uncontrolled confounds.",
+            "Idle replay is not timing equality or a causal/acceptance result."
+          ],
+          "mode": "no-trigger-control",
+          "status": "deadline-reached",
+          "verifiedAbsenceNs": 1233308080721,
+          "targetFromAbsenceNs": 187789700,
+          "deadlineNs": 1233495870421,
+          "waitStartedNs": 1233464294365,
+          "waitCompletedNs": 1233495948385,
+          "waitedNs": 31654020,
+          "requestedWaitNs": 31576056,
+          "initialLatenessNs": 0,
+          "overshootNs": 77964,
+          "triggeredSlotEvidence": {
+            "path": "/home/runner/work/PassengerCount/PassengerCount/android/build/restart-race-evidence/no-trigger-control/../race-trigger-slot.json",
+            "bytes": 632,
+            "sha256": "331c675f09da370c2e3cf1567cbb205f14db55eaf059b30beeab06ecda6b3960"
+          },
+          "triggeredFirstServicesEvidence": {
+            "path": "/home/runner/work/PassengerCount/PassengerCount/android/build/restart-race-evidence/no-trigger-control/../race-first-services-timing.json",
+            "bytes": 947,
+            "sha256": "4d66e6131f4df9dc5da7d9fa61c9a3277d38aded8998b95b5a02dc879a6062d9"
+          },
+          "controlSlotEvidence": {
+            "path": "/home/runner/work/PassengerCount/PassengerCount/android/build/restart-race-evidence/no-trigger-control/race-trigger-slot.json",
+            "bytes": 949,
+            "sha256": "5eeefe8fad0b0f21c23ceff11f1e69002aa5ed90fc38baf3f7e082463f0262c9"
+          }
+        },
+        "triggered": {
+          "slotElapsedNs": 92536916,
+          "firstServicesFromAbsenceNs": 187789700,
+          "firstServicesAfterSlotNs": 59920157,
+          "servicesElapsedNs": 66030938
+        },
+        "control": {
+          "slotElapsedNs": 92630936,
+          "firstServicesFromAbsenceNs": 187867664,
+          "firstServicesAfterSlotNs": 63620566,
+          "servicesElapsedNs": 70812523
+        },
+        "controlMinusTriggered": {
+          "slotElapsedNs": 94020,
+          "firstServicesFromAbsenceNs": 77964,
+          "firstServicesAfterSlotNs": 3700409,
+          "servicesElapsedNs": 4781585
+        },
+        "requestedReplayNs": 92536916,
+        "replayDifferenceNs": 94020,
+        "limitations": [
+          "Host-bracket measurements do not establish device-event timing equivalence.",
+          "Alignment receipt/stdout publication and shell dispatch still precede the device command; lateness is never hidden.",
+          "Separate fresh emulators, warmup and memory-pressure restart rescheduling remain confounds."
+        ]
+      },
+      "pairProvenance": {
+        "status": "matching-exact-receipts",
+        "apkSha256": {
+          "target": "61870b7166c0235c48a3926ef71762d05e574d619ba58d717a43028ce829f624",
+          "fixture": "ea33f63c530d2de4f929343a4ad6b6e247d5df3a98119bd6803edb5d9852ccfa"
+        },
+        "installedFingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.036/12592187:user/release-keys",
+        "source": {
+          "head": "8a3cb3f739e2ffe6a2044f563653f5ec045aeb3f",
+          "tree": "8d0872e87ca86547e1d1929a5c8642c33c412c75"
+        },
+        "wholeImageOrRuntimeEquivalenceEstablished": false,
+        "limitations": [
+          "Equal APK hashes, source head/tree and installed fingerprint receipts do not prove whole-image byte identity.",
+          "Runtime grants, process state, warmup and memory pressure are separate observations, not inferred equal."
+        ]
+      }
+    },
+    "logSHA256": "a2c19871f9b976362c3d03eff5e2358ee137d38732aee4b27310e18d88461cf5",
+    "servicesSHA256": "090b429df6b3a5eead22bcfd93bf4b50288617e74c87ca8107d24048779ada22",
+    "receipt": {
+      "race-process-scope.txt": "ALL_PACKAGE_PROCESSES_ABSENT before_control_idle=true\n",
+      "race-absent-pids.txt": "",
+      "race-absent-pids.stderr": "",
+      "race-absent-pids.exit-code.txt": "1\n",
+      "apk-sha256.txt": "61870b7166c0235c48a3926ef71762d05e574d619ba58d717a43028ce829f624  /home/runner/work/PassengerCount/PassengerCount/android/build/PassengerCount.apk\nea33f63c530d2de4f929343a4ad6b6e247d5df3a98119bd6803edb5d9852ccfa  /home/runner/work/PassengerCount/PassengerCount/android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk\n",
+      "device-fingerprint.txt": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.036/12592187:user/release-keys\n",
+      "source.txt": "8a3cb3f739e2ffe6a2044f563653f5ec045aeb3f\n8d0872e87ca86547e1d1929a5c8642c33c412c75\n",
+      "race-trigger-slot.json": "{\n  \"kind\": \"host-timing-observation-not-acceptance\",\n  \"clock\": \"time.monotonic_ns\",\n  \"clockImplementation\": \"clock_gettime(CLOCK_MONOTONIC)\",\n  \"clockResolutionSeconds\": 1e-09,\n  \"limitations\": [\n    \"Host timestamps bracket command slots, not device events.\",\n    \"Separate emulator boot/warmup, scheduling and memory pressure are uncontrolled confounds.\",\n    \"Idle replay is not timing equality or a causal/acceptance result.\"\n  ],\n  \"mode\": \"no-trigger-control\",\n  \"status\": \"measured\",\n  \"verifiedAbsenceNs\": 1233308080721,\n  \"slotStartNs\": 1233339696883,\n  \"slotEndNs\": 1233432327819,\n  \"elapsedNs\": 92630936,\n  \"requestedReplayNs\": 92536916,\n  \"replayDifferenceNs\": 94020,\n  \"reference\": {\n    \"path\": \"/home/runner/work/PassengerCount/PassengerCount/android/build/restart-race-evidence/no-trigger-control/../race-trigger-slot.json\",\n    \"bytes\": 632,\n    \"sha256\": \"331c675f09da370c2e3cf1567cbb205f14db55eaf059b30beeab06ecda6b3960\"\n  }\n}\n"
+    },
+    "targetLogLines": {
+      "41693": "12-24 10:39:16.512   538  1175 I ActivityManager: Process app.passengercount (pid 3038) has died: prev LAST",
+      "41933": "12-24 10:39:16.992   538  2285 I ActivityManager: Process app.passengercount:tracking (pid 3224) has died: prcp FGS ",
+      "41934": "12-24 10:39:16.992   538  2285 W ActivityManager: Scheduling restart of crashed service app.passengercount/.TrackService in 1000ms for start-requested",
+      "42360": "12-24 10:39:18.015   538   570 I ActivityManager: Start proc 4142:app.passengercount:tracking/u0a209 for service {app.passengercount/app.passengercount.TrackService}"
+    },
+    "servicesFields": [
+      [
+        "  * ServiceRecord{3bb8dfc u0 app.passengercount/.TrackService c:app.passengercount}",
+        "    infoAllowStartForeground=[callingPackage: app.passengercount; callingUid: 10209; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=app.passengercount.START_TRACK cmp=app.passengercount/.TrackService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]",
+        "    isForeground=true foregroundId=19 types=0x00000008 foregroundNoti=Notification(channel=passengercount_track shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 category=service vis=PRIVATE)"
+      ]
+    ]
+  }
+}
