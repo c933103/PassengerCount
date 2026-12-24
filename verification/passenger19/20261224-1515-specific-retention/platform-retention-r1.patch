@@ -1,0 +1,67 @@
+--- a/services/core/java/com/android/server/am/ActiveServices.java
++++ b/services/core/java/com/android/server/am/ActiveServices.java
+@@ -579,13 +579,43 @@
+                         uid, packageName, restricted);
+                 if (!isForegroundServiceAllowedInBackgroundRestricted(uid, packageName)
+                         && !isTempAllowedByAlarmClock(uid)) {
+-                    stopAllForegroundServicesLocked(uid, packageName);
++                    stopAllForegroundServicesLocked(uid, packageName, !restricted);
+                 }
+             }
+         }
+     }
+ 
+     void stopAllForegroundServicesLocked(final int uid, final String packageName) {
++        stopAllForegroundServicesLocked(uid, packageName, false);
++    }
++
++    // This is only a retention check: never create a restart, grant a new
++    // foreground start, or override an explicit restriction or force-stop.
++    private boolean shouldRetainUnrestrictedRestartLocked(ServiceMap smap, ServiceRecord r,
++            int uid, String packageName) {
++        if (r.appInfo.uid != uid || !packageName.equals(r.packageName)
++                || r.app != null || !r.isForeground || !r.startRequested
++                || !mRestartingServices.contains(r) || wasStopped(r)
++                || r.getFgsAllowStart() == REASON_DENIED) {
++            return false;
++        }
++        final UidRecord uidRec = mAm.mProcessList.getUidRecordLOSP(uid);
++        if (uidRec != null && uidRec.getProcessInPackage(packageName) != null) {
++            return false;
++        }
++        final ActiveForegroundApp active = smap.mActiveForegroundApps.get(packageName);
++        if (active == null || active.mUid != uid || active.mNumActive <= 0
++                || active.mEndTime != 0) {
++            return false;
++        }
++        // ProcessList initializes this same per-package state on real process
++        // creation. Unknown and restricted are deliberately not retained.
++        return mAppStateTracker != null
++                && !mAppStateTracker.isAppBackgroundRestricted(uid, packageName);
++    }
++
++    private void stopAllForegroundServicesLocked(final int uid, final String packageName,
++            boolean retainUnrestrictedRestart) {
+         final ServiceMap smap = getServiceMapLocked(UserHandle.getUserId(uid));
+         final int N = smap.mServicesByInstanceName.size();
+         final ArrayList<ServiceRecord> toStop = new ArrayList<>(N);
+@@ -598,7 +628,9 @@
+                 // even the app is background-restricted.
+                 if (r.isForeground
+                         && r.mAllowStartForegroundAtEntering != REASON_ALARM_MANAGER_ALARM_CLOCK
+-                        && !isDeviceProvisioningPackage(r.packageName)) {
++                        && !isDeviceProvisioningPackage(r.packageName)
++                        && !(retainUnrestrictedRestart
++                            && shouldRetainUnrestrictedRestartLocked(smap, r, uid, packageName))) {
+                     toStop.add(r);
+                 }
+             }
+@@ -1955,7 +1987,7 @@
+                                         + aa.mPackageName + "/" + aa.mUid
+                                         + " exiting top; demoting fg services ");
+                             }
+-                            stopAllForegroundServicesLocked(aa.mUid, aa.mPackageName);
++                            stopAllForegroundServicesLocked(aa.mUid, aa.mPackageName, true);
+                         }
+                     }
+                 }
