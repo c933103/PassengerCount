@@ -8,6 +8,8 @@ name: PassengerCount stock matched foreground-service telemetry (diagnostic only
     - scripts/fgs-observe.py
     - scripts/prepare-fgs-observation.py
     - tests/test-fgs-observer.py
+    - scripts/looper-phase.py
+    - tests/test-looper-phase.py
 permissions:
   contents: read
   actions: read
@@ -28,9 +30,9 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 9b07712407aa1673e8585791c096140abd8c443d
+        test "$(git rev-parse HEAD^)" = 0d11fd095b71617ca249d6ebd91a4a664437513d
 
-        diff -u <(printf ''%s\n'' .github/workflows/fgs-observer-contrast.yml scripts/fgs-observe.py tests/test-fgs-observer.py | sort) <(git diff --name-only HEAD^ HEAD
+        diff -u <(printf ''%s\n'' .github/workflows/fgs-observer-contrast.yml scripts/prepare-fgs-observation.py scripts/looper-phase.py tests/test-looper-phase.py | sort) <(git diff --name-only HEAD^ HEAD
         | sort)
 
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
@@ -51,6 +53,9 @@ jobs:
 
 
         python3 tests/test-fgs-observer.py
+
+
+        python3 tests/test-looper-phase.py
 
         '
     - uses: actions/setup-node@v4

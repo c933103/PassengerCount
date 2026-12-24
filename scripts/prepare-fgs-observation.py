@@ -15,6 +15,10 @@ def render(s):
     replace('adb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!', '''FGS_OBSERVER_STARTED=1
 python3 "$ROOT/scripts/fgs-observe.py" start --adb "$ADB" --serial "$SERIAL" --out "$FGS_OBSERVER_OUT" || echo 'FGS observer start incomplete; original test continues' >&2
 adb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!''')
+    loop='python3 "$ROOT/scripts/looper-phase.py" {mode} --adb "$ADB" --serial "$SERIAL" --out "$FGS_OBSERVER_OUT/looper-phase" || echo "LooperStats {mode} incomplete; original exit retained" >&2'
+    replace('  # On a bounded control timeout', '  if [[ "$FGS_OBSERVER_STARTED" == 1 && -n "$EMU_PID" ]]; then\n    '+loop.format(mode='finish')+'\n  fi\n  # On a bounded control timeout')
+    replace('adb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!', loop.format(mode='start')+'\nadb logcat -v threadtime > "$OUT/logcat-live.txt" 2>&1 & LOG_PID=$!')
+    replace('  restart_race split\n  OUT=$original_out\n  restart_race', '  '+loop.format(mode='split-before')+'\n  restart_race split\n  '+loop.format(mode='split-after')+'\n  OUT=$original_out\n  '+loop.format(mode='full-before')+'\n  restart_race')
     return s
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('dest',type=Path);a=p.parse_args()
