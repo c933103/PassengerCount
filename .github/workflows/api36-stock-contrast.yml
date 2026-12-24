@@ -1,4 +1,4 @@
-name: PassengerCount API36 stock contrast (diagnostic only; original API35 acceptance unchanged)
+name: PassengerCount stock API35 and API36 matched diagnostic pair (not original acceptance)
 'on':
   push:
     branches:
@@ -7,10 +7,80 @@ name: PassengerCount API36 stock contrast (diagnostic only; original API35 accep
     - .github/workflows/api36-stock-contrast.yml
     - scripts/prepare-api36-stock-contrast.py
     - tests/test-api36-stock-contrast.py
+    - scripts/prepare-api36-instrumentation.py
 permissions:
   contents: read
-  actions: read
 jobs:
+  build:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+    - name: Only the existing disposable GitHub-hosted runner
+      if: runner.environment != 'github-hosted'
+      run: exit 2
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+        persist-credentials: false
+    - name: Verify exact integration baseline and diagnostic-only file set
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD^)" = 6a47af34d7b0c5f27b660b38416896db196a65b2
+        diff -u <(printf '%s\n' .github/workflows/api36-stock-contrast.yml scripts/prepare-api36-instrumentation.py tests/test-api36-stock-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+        test "$(git hash-object scripts/build-android-tests.sh)" = c3e491b55c83fc937f5d697c38cef124c370bded
+        test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
+        test "$(git hash-object scripts/prepare-api35-extension-contrast.py)" = cce1b48f166f77915baf9064ed8c626b64e586ee
+        python3 tests/test-api35-image-contrast.py
+        python3 tests/test-api35-extension-contrast.py
+        python3 tests/test-api36-stock-contrast.py
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+    - run: npm test
+    - run: npm run test:native
+    - run: npx playwright install --with-deps chromium
+    - run: npm run test:browser
+    - name: Generate ephemeral validation signing key
+      run: |
+        keytool -genkeypair -v -keystore "$RUNNER_TEMP/passengercount-validation.jks" -storepass validation123 -keypass validation123 -alias passengercount -keyalg RSA -keysize 2048 -validity 30 -dname "CN=PassengerCount validation"
+    - name: Build Android APK
+      env:
+        SIGNING_KEYSTORE: ${{ runner.temp }}/passengercount-validation.jks
+        SIGNING_STORE_PASSWORD: validation123
+        SIGNING_KEY_PASSWORD: validation123
+        SIGNING_KEY_ALIAS: passengercount
+      run: bash android/build.sh
+    - name: Build test-only Android lifecycle instrumentation
+      env:
+        SIGNING_KEYSTORE: ${{ runner.temp }}/passengercount-validation.jks
+        SIGNING_STORE_PASSWORD: validation123
+        SIGNING_KEY_PASSWORD: validation123
+        SIGNING_KEY_ALIAS: passengercount
+      run: |
+        set -euo pipefail
+        python3 scripts/prepare-api36-instrumentation.py .
+        bash -n scripts/build-android-tests.api36-contrast.generated.sh
+        bash scripts/build-android-tests.api36-contrast.generated.sh
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+        test "$(git hash-object scripts/build-android-tests.sh)" = c3e491b55c83fc937f5d697c38cef124c370bded
+    - name: Record one APK pair for both arms
+      shell: bash
+      run: |
+        (cd android/build && sha256sum PassengerCount.apk lifecycle-tests/PassengerCount-lifecycle-tests.apk > contrast-apks.sha256)
+    - uses: actions/upload-artifact@v4
+      with:
+        name: contrast-api35-api36-apks-${{ github.sha }}
+        path: |
+          android/build/PassengerCount.apk
+          android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk
+          android/build/contrast-apks.sha256
+        if-no-files-found: error
   contrast:
     if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
     runs-on: ubuntu-24.04
@@ -27,9 +97,11 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        test "$(git rev-parse HEAD^)" = c3f3e07f0f0121ba4d29b46a76aed91913a30b09
-        diff -u <(printf '%s\n' .github/workflows/api35-image-contrast.yml .github/workflows/api36-stock-contrast.yml tests/test-api36-stock-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        test "$(git rev-parse HEAD^)" = 6a47af34d7b0c5f27b660b38416896db196a65b2
+        diff -u <(printf '%s\n' .github/workflows/api36-stock-contrast.yml scripts/prepare-api36-instrumentation.py tests/test-api36-stock-contrast.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+        test "$(git hash-object scripts/build-android-tests.sh)" = c3e491b55c83fc937f5d697c38cef124c370bded
         test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
         test "$(git hash-object scripts/prepare-api35-extension-contrast.py)" = cce1b48f166f77915baf9064ed8c626b64e586ee
         python3 tests/test-api35-image-contrast.py
@@ -42,18 +114,12 @@ jobs:
     - run: npm ci
     - uses: actions/download-artifact@v4
       with:
-        name: contrast-apk-pair-dc631415ab80703badb3c5d1b62db538d4d033d2
+        name: contrast-api35-api36-apks-${{ github.sha }}
         path: android/build
-        run-id: 51622197829
-        repository: c933103/PassengerCount
-        github-token: ${{ github.token }}
     - name: Verify the identical APK pair before any device work
       shell: bash
       run: |
-        set -euo pipefail
-        cd android/build
-        printf '%s  %s\n' ae0db78a9f3f9a92ce6cdbbd461f64bb4b703dae79be8b3fdf4bf5091bf9fd2b PassengerCount.apk 4642ba3a16898de78f39fbe6e6b6126404fe4237520d81a64b873eb9ea14c1a7 lifecycle-tests/PassengerCount-lifecycle-tests.apk | sha256sum -c -
-        sha256sum -c contrast-apks.sha256
+        (cd android/build && sha256sum -c contrast-apks.sha256)
     - name: Diagnose KVM and grant runner-only access
       shell: bash
       run: bash scripts/ensure-android-kvm.sh lifecycle
@@ -73,24 +139,37 @@ jobs:
           fi
           echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'
         } 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt
-    - name: Generate isolated API36 comparison; preserve original API35 source
+    - name: Generate pinned API35 or API36 diagnostic shell
       env:
-        PASSENGER_IMAGE_VARIANT: api36-google-apis
+        PASSENGER_IMAGE_VARIANT: ${{ matrix.image }}
       shell: bash
       run: |
-        python3 scripts/prepare-api36-stock-contrast.py prepare "$PASSENGER_IMAGE_VARIANT" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh
+        set -euo pipefail
+        case "$PASSENGER_IMAGE_VARIANT" in
+          google-apis) helper=prepare-api35-extension-contrast.py ;;
+          api36-google-apis) helper=prepare-api36-stock-contrast.py ;;
+          *) exit 2 ;;
+        esac
+        python3 "scripts/$helper" prepare "$PASSENGER_IMAGE_VARIANT" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh
         bash -n scripts/test-android-installed.image-contrast.generated.sh
-    - name: Run API36 diagnostic with original journal and restart assertions
+    - name: Run unchanged journal and restart assertions on pinned diagnostic guest
       id: installed
       timeout-minutes: 12
       env:
         PASSENGER_RESTART_RACE: '1'
-        PASSENGER_IMAGE_VARIANT: api36-google-apis
+        PASSENGER_IMAGE_VARIANT: ${{ matrix.image }}
       run: bash scripts/test-android-installed.image-contrast.generated.sh
     - name: Preserve variant-specific evidence even on original gate failure
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-API36-stock-contrast-${{ github.sha }}
+        name: PassengerCount-stock-contrast-${{ matrix.image }}-${{ github.sha }}
         path: android/build/lifecycle-evidence
         if-no-files-found: warn
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+        - google-apis
+        - api36-google-apis
