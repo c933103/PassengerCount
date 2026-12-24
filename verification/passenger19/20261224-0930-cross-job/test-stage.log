@@ -1,0 +1,9 @@
+real artifact and overwrite rejection PASS
+wrong source PASS
+bad APK PASS
+incomplete absence PASS
+unobserved trigger PASS
+wrong trigger timing PASS
+unbound first observation PASS
+log digest mismatch PASS
+incomplete log PASS

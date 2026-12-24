@@ -1,0 +1,200 @@
+{
+  "scope": "offline replay of two immutable artifacts, no causal equivalence or acceptance",
+  "results": [
+    {
+      "archive": "5aec635c6e153bdd8869ccfae2934a0f7af795d2b156132bb9892beca096cdd5",
+      "members": 233,
+      "frameworkJar": "1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6",
+      "observed": {
+        "outcome": "automatic-restart-denied",
+        "oldPid": "3414",
+        "newPid": "4265",
+        "foreground": false,
+        "interleaved": true,
+        "cleanupDuringAbsence": true,
+        "triggerBeforeCleanup": true
+      },
+      "relativeMsFromDeath": {
+        "marker": -196.0,
+        "death": 0.0,
+        "scheduled": 6.0,
+        "entering": 445.0,
+        "promoted": 470.0,
+        "reset": 473.0,
+        "start": 1023.0,
+        "denied": 1258.0
+      },
+      "replay": {
+        "outcome": "automatic-restart-denied",
+        "process": "app.passengercount:tracking",
+        "oldPid": "3414",
+        "newPid": "4265",
+        "interleaved": true,
+        "cleanupDuringAbsence": true,
+        "triggerBeforeCleanup": true,
+        "foreground": false,
+        "lines": {
+          "marker": 41772,
+          "death": 41823,
+          "scheduled": 41824,
+          "entering": 42051,
+          "promoted": 42056,
+          "reset": 42058,
+          "start": 42284,
+          "denied": 42397
+        },
+        "evidence": {
+          "log": {
+            "path": "race-observation.c21Hat/logcat.txt",
+            "bytes": 5770017,
+            "sha256": "2972a2dd39e5ff91ad46b974b9607f27160713b2e5a04cb0278e0d03e627252e"
+          },
+          "services": {
+            "path": "race-observation.c21Hat/services.txt",
+            "bytes": 368769,
+            "sha256": "0bb33fd35aa3faa4348d884fdd2472a9cb3f94f15c0789a5a00c6b2d77df73d7"
+          }
+        }
+      }
+    },
+    {
+      "archive": "7295c75eb9a812c02488179e10806ab80dae2e2c69c6eb601bc40a471644f4b4",
+      "members": 229,
+      "frameworkJar": "1d241dbf234d4773e80fc0d0fd137920bb4c5b1d1ce51b3ddf79d1afbc65a6c6",
+      "observed": {
+        "outcome": "automatic-restart-denied",
+        "oldPid": "3483",
+        "newPid": "4282",
+        "foreground": false,
+        "interleaved": false,
+        "cleanupDuringAbsence": true,
+        "triggerBeforeCleanup": false
+      },
+      "relativeMsFromDeath": {
+        "marker": -228.0,
+        "death": 0.0,
+        "scheduled": 0.0,
+        "reset": 630.0,
+        "start": 1017.0,
+        "denied": 1140.0
+      },
+      "replay": {
+        "outcome": "automatic-restart-denied",
+        "process": "app.passengercount:tracking",
+        "oldPid": "3483",
+        "newPid": "4282",
+        "interleaved": false,
+        "cleanupDuringAbsence": true,
+        "triggerBeforeCleanup": false,
+        "foreground": false,
+        "lines": {
+          "marker": 39383,
+          "death": 39488,
+          "scheduled": 39489,
+          "entering": -1,
+          "promoted": -1,
+          "reset": 39573,
+          "start": 39789,
+          "denied": 39850
+        },
+        "kind": "independent-no-trigger-observation-not-acceptance",
+        "comparisonEligible": false,
+        "lifecycleVerified": true,
+        "unexpectedTrigger": -1,
+        "comparisonStatus": "shell-or-timing-evidence-unverified",
+        "limitations": [
+          "No acceptance or GPS/session-continuity verdict; no helper reattachment.",
+          "Full process absence and host timing require the paired shell receipts.",
+          "Separate fresh emulators, warmup and runtime memory-pressure scheduling can differ; not a causal proof."
+        ],
+        "evidence": {
+          "log": {
+            "path": "race-observation.yTAXOm/logcat.txt",
+            "bytes": 5385419,
+            "sha256": "a2c9dce0a824782271b574362c1b561bea2c357f144f58506f5c73f2aa6f8b8e"
+          },
+          "services": {
+            "path": "race-observation.yTAXOm/services.txt",
+            "bytes": 339147,
+            "sha256": "d8e260c9dd22910b43c1a17e05b67a332cf6f04671a6d87cc8233c5954acf799"
+          },
+          "absenceScope": {
+            "path": "race-process-scope.txt",
+            "bytes": 54,
+            "sha256": "e77b4dcb3af9203a2c4b7b1b2d0d00349b0cb82e32eb666447c9b0b5ff958684"
+          },
+          "absenceExit": {
+            "path": "race-absent-pids.exit-code.txt",
+            "bytes": 2,
+            "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+          },
+          "absenceStdout": {
+            "path": "race-absent-pids.txt",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "absenceStderr": {
+            "path": "race-absent-pids.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "controlapkHashes": {
+            "path": "apk-sha256.txt",
+            "bytes": 326,
+            "sha256": "5d0263028c492e9cce891b34c76598d510e17bb3beec18802bf2e1c0a3dad65e"
+          },
+          "triggeredapkHashes": {
+            "path": "../apk-sha256.txt",
+            "bytes": 326,
+            "sha256": "5d0263028c492e9cce891b34c76598d510e17bb3beec18802bf2e1c0a3dad65e"
+          },
+          "controlfingerprint": {
+            "path": "device-fingerprint.txt",
+            "bytes": 81,
+            "sha256": "80cec03366166022257754d0ce4211c49333a9bb3de7199ebb64fbdec0cf5fc2"
+          },
+          "triggeredfingerprint": {
+            "path": "../device-fingerprint.txt",
+            "bytes": 81,
+            "sha256": "80cec03366166022257754d0ce4211c49333a9bb3de7199ebb64fbdec0cf5fc2"
+          },
+          "controlsource": {
+            "path": "source.txt",
+            "bytes": 82,
+            "sha256": "557bcfdea72f31c01d2ab4dfc5d4d529981587616052e679df3a2bbe6d2d4246"
+          },
+          "triggeredsource": {
+            "path": "../source.txt",
+            "bytes": 82,
+            "sha256": "557bcfdea72f31c01d2ab4dfc5d4d529981587616052e679df3a2bbe6d2d4246"
+          }
+        },
+        "fullAbsenceReceiptVerified": true,
+        "comparisonTiming": {
+          "status": "unverified",
+          "timingEqualityEstablished": false
+        },
+        "pairProvenance": {
+          "status": "matching-exact-receipts",
+          "apkSha256": {
+            "target": "61870b7166c0235c48a3926ef71762d05e574d619ba58d717a43028ce829f624",
+            "fixture": "ea33f63c530d2de4f929343a4ad6b6e247d5df3a98119bd6803edb5d9852ccfa"
+          },
+          "installedFingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.036/12592187:user/release-keys",
+          "source": {
+            "head": "39922e66e4cbe85c6ef664b2e9c90aae5f4cbad4",
+            "tree": "628a3267ce253115b8705cd728edeb1f0bc9802a"
+          },
+          "wholeImageOrRuntimeEquivalenceEstablished": false,
+          "limitations": [
+            "Equal APK hashes, source head/tree and installed fingerprint receipts do not prove whole-image byte identity.",
+            "Runtime grants, process state, warmup and memory pressure are separate observations, not inferred equal."
+          ]
+        },
+        "controlEvidenceErrors": [
+          "ENOENT: no such file or directory, stat 'no-trigger-control/race-trigger-slot.json'"
+        ]
+      }
+    }
+  ]
+}
