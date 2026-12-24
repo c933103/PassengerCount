@@ -38,8 +38,8 @@ def make(original, generated_runner, output):
     enable=r"""phase bootstrap
 if [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 ]]; then
   TRACE_AM_ATTEMPTED=1
-  timeout 15s adb shell atrace --list_categories > "$OUT/atrace-am-categories.txt" 2> "$OUT/atrace-am-categories.stderr" || true
-  if timeout 15s adb shell atrace --async_start -b 16384 am > "$OUT/atrace-am-start.txt" 2> "$OUT/atrace-am-start.stderr"; then
+  timeout 15s "$ADB" -s "$SERIAL" shell atrace --list_categories > "$OUT/atrace-am-categories.txt" 2> "$OUT/atrace-am-categories.stderr" || true
+  if timeout 15s "$ADB" -s "$SERIAL" shell atrace --async_start -b 16384 am > "$OUT/atrace-am-start.txt" 2> "$OUT/atrace-am-start.stderr"; then
     printf '0\n' > "$OUT/atrace-am-start.exit-code.txt" || true
   else
     printf '%s\n' "$?" > "$OUT/atrace-am-start.exit-code.txt" || true
@@ -49,7 +49,7 @@ if [[ "${PASSENGER_RESTART_RACE_ONLY:-0}" == 1 ]]; then
     marker='  # On a bounded control timeout keep partials and go straight to owned-process'
     cleanup=r"""  # Atrace is a stock observation, not the original acceptance result.
   if [[ "${TRACE_AM_ATTEMPTED:-0}" == 1 && -n "$EMU_PID" && "$code" != 124 ]]; then
-    if timeout 20s adb shell atrace --async_stop am > "$OUT/atrace-am.txt" 2> "$OUT/atrace-am.stderr"; then
+    if timeout 20s "$ADB" -s "$SERIAL" shell atrace --async_stop am > "$OUT/atrace-am.txt" 2> "$OUT/atrace-am.stderr"; then
       printf '0\n' > "$OUT/atrace-am.exit-code.txt" || true
     else
       printf '%s\n' "$?" > "$OUT/atrace-am.exit-code.txt" || true

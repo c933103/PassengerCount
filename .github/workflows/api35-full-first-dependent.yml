@@ -1,4 +1,4 @@
-name: PassengerCount API35 dependent fresh full-process-first streamed-witness and stock AM trace contrast (diagnostic only)
+name: PassengerCount API35 dependent fresh full-process-first streamed-witness and stock AM trace contrast (serial-scoped adb executable) (diagnostic only)
 on:
   push:
     branches: [diagnostic/passenger19-api35-image-memory-contrast-20261223]
