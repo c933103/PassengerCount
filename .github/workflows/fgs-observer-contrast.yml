@@ -1,15 +1,14 @@
-name: PassengerCount stock matched foreground-service telemetry (diagnostic only)
+name: PassengerCount stock full-process system-server sampling (diagnostic only)
 'on':
   push:
     branches:
     - diagnostic/passenger19-api35-image-contrast-20261223
     paths:
     - .github/workflows/fgs-observer-contrast.yml
-    - scripts/fgs-observe.py
+    - scripts/android-restart-race.sh
     - scripts/prepare-fgs-observation.py
-    - tests/test-fgs-observer.py
-    - scripts/looper-phase.py
-    - tests/test-looper-phase.py
+    - scripts/system-server-profile.py
+    - tests/test-system-server-profile.py
 permissions:
   contents: read
   actions: read
@@ -30,10 +29,10 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = b0594b1fc7771d9f6fca55099b9afdb5307b8000
+        test "$(git rev-parse HEAD^)" = d9f0f97389f095f2e54ab49d42e55dfa5e726122
 
-        diff -u <(printf ''%s\n'' .github/workflows/fgs-observer-contrast.yml scripts/android-restart-race.sh tests/test-race-scheduling-readiness.sh | sort) <(git diff --name-only HEAD^ HEAD
-        | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/fgs-observer-contrast.yml scripts/android-restart-race.sh scripts/prepare-fgs-observation.py
+        scripts/system-server-profile.py tests/test-system-server-profile.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
 
@@ -59,6 +58,9 @@ jobs:
 
         bash tests/test-race-scheduling-readiness.sh
 
+
+        python3 tests/test-system-server-profile.py
+
         '
     - uses: actions/setup-node@v4
       with:
@@ -79,8 +81,8 @@ jobs:
 
         sha256sum -c contrast-apks.sha256
 
-        printf ''%s  %s\n'' ef98ddd86d2fb5b09bc72b759a389cc957cc7b65ea4c363bbb5ef8d08f471cf4 PassengerCount.apk 742388276b487c303ba1d4f0bf535ff81d4914b8dd7cf6ed24a4ebe7b81852b0 lifecycle-tests/PassengerCount-lifecycle-tests.apk
-        | sha256sum -c
+        printf ''%s  %s\n'' ef98ddd86d2fb5b09bc72b759a389cc957cc7b65ea4c363bbb5ef8d08f471cf4 PassengerCount.apk 742388276b487c303ba1d4f0bf535ff81d4914b8dd7cf6ed24a4ebe7b81852b0
+        lifecycle-tests/PassengerCount-lifecycle-tests.apk | sha256sum -c
 
         '
     - name: Diagnose KVM and grant runner-only access
@@ -88,29 +90,34 @@ jobs:
       run: bash scripts/ensure-android-kvm.sh lifecycle
     - name: Install headless Android emulator runtime dependency
       shell: bash
-      run: "set -euo pipefail\n{\n  if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then\n    sudo -n apt-get update -qq\n    sudo -n env DEBIAN_FRONTEND=noninteractive\
-        \ apt-get install -y -qq --no-install-recommends libpulse0\n  fi\n  dpkg-query -W -f='${Package} ${Version} ${Status}\\\\n' libpulse0\n  if ! ldconfig -p | grep -F 'libpulse.so.0 '; then\n    echo\
-        \ 'EMULATOR_DEPENDENCY_MISSING: libpulse.so.0 is not resolvable'\n    exit 2\n  fi\n  echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'\n\
+      run: "set -euo pipefail\n{\n  if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed';\
+        \ then\n    sudo -n apt-get update -qq\n    sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends\
+        \ libpulse0\n  fi\n  dpkg-query -W -f='${Package} ${Version} ${Status}\\\\n' libpulse0\n  if ! ldconfig -p | grep\
+        \ -F 'libpulse.so.0 '; then\n    echo 'EMULATOR_DEPENDENCY_MISSING: libpulse.so.0 is not resolvable'\n    exit 2\n\
+        \  fi\n  echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'\n\
         } 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt\n"
     - name: Generate pinned API35 or API36 diagnostic shell
       env:
         PASSENGER_IMAGE_VARIANT: ${{ matrix.image }}
       shell: bash
-      run: "set -euo pipefail\ncase \"$PASSENGER_IMAGE_VARIANT\" in\n  google-apis) helper=prepare-api35-extension-contrast.py ;;\n  api36-google-apis) helper=prepare-api36-stock-contrast.py ;;\n  *) exit\
-        \ 2 ;;\nesac\npython3 \"scripts/$helper\" prepare \"$PASSENGER_IMAGE_VARIANT\" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh\nbash -n scripts/test-android-installed.image-contrast.generated.sh\n\
-        \npython3 scripts/prepare-fgs-observation.py scripts/test-android-installed.image-contrast.generated.sh scripts/test-android-installed.fgs-observer.generated.sh\nbash -n scripts/test-android-installed.fgs-observer.generated.sh\n"
-    - name: Run unchanged journal and restart assertions on pinned diagnostic guest
+      run: "set -euo pipefail\ncase \"$PASSENGER_IMAGE_VARIANT\" in\n  google-apis) helper=prepare-api35-extension-contrast.py\
+        \ ;;\n  api36-google-apis) helper=prepare-api36-stock-contrast.py ;;\n  *) exit 2 ;;\nesac\npython3 \"scripts/$helper\"\
+        \ prepare \"$PASSENGER_IMAGE_VARIANT\" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh\n\
+        bash -n scripts/test-android-installed.image-contrast.generated.sh\n\npython3 scripts/prepare-fgs-observation.py scripts/test-android-installed.image-contrast.generated.sh\
+        \ scripts/test-android-installed.fgs-observer.generated.sh\nbash -n scripts/test-android-installed.fgs-observer.generated.sh\n"
+    - name: Run stock restart scenarios with separately identified full-process sampling
       id: installed
       timeout-minutes: 12
       env:
         PASSENGER_RESTART_RACE: '1'
         PASSENGER_IMAGE_VARIANT: ${{ matrix.image }}
+        PASSENGER_SYSTEM_PROFILE: '1'
       run: bash scripts/test-android-installed.fgs-observer.generated.sh
     - name: Preserve variant-specific evidence even on original gate failure
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-fgs-observer-${{ matrix.image }}-${{ github.sha }}
+        name: PassengerCount-system-server-profile-${{ matrix.image }}-${{ github.sha }}
         path: android/build/lifecycle-evidence
         if-no-files-found: warn
     strategy:

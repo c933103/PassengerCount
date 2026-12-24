@@ -247,6 +247,11 @@ restart_race() {
   background_home
   activity_state background-race 4 "$oldpid" "$process"
   race_capture_services "$OUT/race-before-services.txt"
+  # Opt-in system-server sampling only in the separately qualified hosted diagnostic.
+  # Start before sending the kill signal; never insert ADB work into the absence window.
+  if [[ "$kind" == race && "${PASSENGER_SYSTEM_PROFILE:-0}" == 1 ]]; then
+    python3 "$ROOT/scripts/system-server-profile.py" start --adb "$ADB" --serial "$SERIAL" --out "$OUT/system-server-profile" || echo 'Sampling profiler unavailable; original test continues' >&2
+  fi
   detached race "$oldpid" "$process"
   printf '%s\n' "$oldpid" > "$OUT/race-old-pid.txt"
   local deadline=$((SECONDS+20)) scheduled=false

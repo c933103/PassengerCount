@@ -8,6 +8,10 @@ def render(s):
         if s.count(a)!=1:raise ValueError('anchor not unique: '+a)
         s=s.replace(a,b,1)
     replace('EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0','EMU_PID= GPS_PID= LOG_PID= PLATFORM_PREFLIGHT_READY=0\nFGS_OBSERVER_STARTED=0\nFGS_OBSERVER_OUT="$OUT/fgs-observer"')
+    replace('  # On a bounded control timeout', '''  if [[ "${PASSENGER_SYSTEM_PROFILE:-0}" == 1 && -n "$EMU_PID" && -f "$OUT/system-server-profile/receipt.json" ]]; then
+    python3 "$ROOT/scripts/system-server-profile.py" stop --adb "$ADB" --serial "$SERIAL" --out "$OUT/system-server-profile" || echo "Sampling profiler incomplete; original exit=$code retained" >&2
+  fi
+  # On a bounded control timeout''')
     replace('  # On a bounded control timeout', '''  if [[ "$FGS_OBSERVER_STARTED" == 1 && -n "$EMU_PID" ]]; then
     python3 "$ROOT/scripts/fgs-observe.py" finish --adb "$ADB" --serial "$SERIAL" --out "$FGS_OBSERVER_OUT" || echo "FGS observer incomplete; original exit=$code retained" >&2
   fi
