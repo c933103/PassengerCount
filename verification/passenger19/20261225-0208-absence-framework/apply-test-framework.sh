@@ -43,7 +43,28 @@ new_sha=$(sha256sum "$E/modified.jar" | awk '{print $1}')
 adb root > "$E/adb-root.txt" 2>&1
 timeout 60 "$ADB" -s "$SERIAL" wait-for-device
 test "$(adb shell id -u | tr -d '\r')" = 0
-adb remount -R > "$E/remount-reboot.txt" 2>&1
+# A successful automatic remount reboot disconnects adbd (observed exit
+# 255). Do not treat a transport disconnect as success without both the
+# explicit overlayfs/reboot receipt and a new boot ID.
+pre_remount_boot=$(tr -d '\r\n' < "$E/boot-before.txt")
+remount_rc=0
+adb remount -R > "$E/remount-reboot.txt" 2>&1 || remount_rc=$?
+printf '%s\n' "$remount_rc" > "$E/remount-reboot-exit.txt"
+if grep -Fq 'Rebooting device for new settings to take effect' "$E/remount-reboot.txt"; then
+  [[ "$remount_rc" == 0 || "$remount_rc" == 255 ]] || exit 2
+  grep -Fq 'Verity disabled; overlayfs enabled.' "$E/remount-reboot.txt" || exit 2
+  changed=false
+  for i in $(seq 1 180); do
+    b=$(timeout 6 "$ADB" -s "$SERIAL" shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r\n' || true)
+    if [[ "$b" =~ ^[0-9a-f-]{36}$ && "$b" != "$pre_remount_boot" ]]; then
+      printf '%s\n' "$b" > "$E/boot-after-remount.txt"; changed=true; break
+    fi
+    sleep 1
+  done
+  $changed || exit 2
+else
+  test "$remount_rc" = 0 || exit 2
+fi
 wait_boot
 adb root >> "$E/adb-root.txt" 2>&1
 timeout 60 "$ADB" -s "$SERIAL" wait-for-device
@@ -60,7 +81,17 @@ adb shell 'cp /data/local/tmp/diagnostic-services.jar /system/framework/services
 test "$(adb shell sha256sum /system/framework/services.jar | awk '{print $1}')" = "$new_sha"
 adb shell ls -lZ /system/framework/services.jar > "$E/modified-label.txt"
 adb shell cat /proc/sys/kernel/random/boot_id > "$E/boot-before-patched-reboot.txt"
-adb reboot
+old_patch_boot=$(tr -d '\r\n' < "$E/boot-before-patched-reboot.txt")
+reboot_rc=0; adb reboot > "$E/patched-reboot.txt" 2>&1 || reboot_rc=$?
+printf '%s\n' "$reboot_rc" > "$E/patched-reboot-exit.txt"
+[[ "$reboot_rc" == 0 || "$reboot_rc" == 255 ]] || exit 2
+changed=false
+for i in $(seq 1 180); do
+  b=$(timeout 6 "$ADB" -s "$SERIAL" shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r\n' || true)
+  if [[ "$b" =~ ^[0-9a-f-]{36}$ && "$b" != "$old_patch_boot" ]]; then changed=true; break; fi
+  sleep 1
+done
+$changed || exit 2
 wait_boot
 adb shell cat /proc/sys/kernel/random/boot_id > "$E/boot-after-patch.txt"
 ! cmp -s "$E/boot-before-patched-reboot.txt" "$E/boot-after-patch.txt"

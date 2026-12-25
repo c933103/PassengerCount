@@ -30,8 +30,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 468137726713509e33a05e54145403a5328e7274
-          diff -u <(printf '%s\n' .github/workflows/sticky-framework-absence-contrast.yml verification/passenger19/20261225-0208-absence-framework/PatchAbsentTracker.java verification/passenger19/20261225-0208-absence-framework/pack-verified.py verification/passenger19/20261225-0208-absence-framework/audit-smali.py verification/passenger19/20261225-0208-absence-framework/semantic-audit.json verification/passenger19/20261225-0208-absence-framework/apply-test-framework.sh verification/passenger19/20261225-0208-absence-framework/generate-launcher.py verification/passenger19/20261225-0208-absence-framework/user-stop-control.py verification/passenger19/20261225-0208-absence-framework/README.md verification/passenger19/20261225-0208-absence-framework/android15-candidate.patch verification/passenger19/20261225-0208-absence-framework/android16-candidate.patch verification/passenger19/20261225-0208-absence-framework/TrackerControl15.java verification/passenger19/20261225-0208-absence-framework/TrackerControl16.java | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = 5409f90ea964717491d5921c6501c05a8fd2db75
+          diff -u <(printf '%s\n' .github/workflows/sticky-framework-absence-contrast.yml verification/passenger19/20261225-0208-absence-framework/apply-test-framework.sh | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
           test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
           bash -n scripts/build-sticky-probe.sh
