@@ -74,7 +74,7 @@ class Probe:
         read=self.shell("cmd","appops","get","--user","0",PKG,"RUN_ANY_IN_BACKGROUND")
         self.capture(d,name+"-readback",read)
         if appop_effective(read.stdout)!=mode:raise RuntimeError("effective app-op state did not match requested fixture mode")
-    def setup(self,d,explicit_allow=True,clear=True):
+    def setup(self,d,explicit_allow=True,clear=True,home_dwell=0):
         # Fresh package state only; no adjustment of device-wide policy.
         self.shell("am","force-stop",PKG)
         self.shell("am","force-stop",HELPER)
@@ -117,16 +117,17 @@ class Probe:
             lines=[l for l in a.splitlines() if ("mResumedActivity" in l or "topResumedActivity" in l) and "ActivityRecord" in l]
             return bool(lines) and all(PKG not in l for l in lines)
         if not self.wait(background,4):raise RuntimeError("UI remained resumed")
+        if home_dwell:time.sleep(home_dwell)
         before=self.shell("dumpsys","activity","services",PKG).stdout
         (d/"before-kill-services.txt").write_text(before)
         if "isForeground=true" not in before:raise RuntimeError("foreground service not retained after HOME")
         return ui,service
-    def run_case(self,mode,explicit_allow=True,clear=True):
+    def run_case(self,mode,explicit_allow=True,clear=True,scenario_override=None,home_dwell=0):
         d=self.out/mode;d.mkdir(parents=True,exist_ok=True)
-        rec={"mode":mode,"kind":self.kind,"qualified":False,"explicitAllow":explicit_allow,"clear":clear}
-        scenario=mode.removeprefix("fresh-")
+        rec={"mode":mode,"kind":self.kind,"qualified":False,"explicitAllow":explicit_allow,"clear":clear,"homeDwellSeconds":home_dwell}
+        scenario=scenario_override or mode.removeprefix("fresh-")
         try:
-            ui,old=self.setup(d,explicit_allow=explicit_allow,clear=clear)
+            ui,old=self.setup(d,explicit_allow=explicit_allow,clear=clear,home_dwell=home_dwell)
             raw=(d/"after-clear-mode.stdout").read_text()
             rec.update(initialRecord=appop_mode(raw),initialEffective=appop_effective(raw))
             if not explicit_allow and rec["initialEffective"]!="allow":
@@ -243,11 +244,20 @@ def main():
         # Complete actual default-policy restart tests BEFORE any app-op write.
         for mode,clear in (("fresh-full-no-trigger",False),("fresh-full-trigger",True)):
             cases.append(probe.run_case(mode,explicit_allow=False,clear=clear))
+        # Repeat full UID death before any policy write, varying only post-HOME dwell.
+        for repeat in range(2):
+            for dwell in (0,10):
+                cases.append(probe.run_case(f"fresh-repeat-{repeat}-dwell-{dwell}",explicit_allow=False,
+                                            scenario_override="full-no-trigger",home_dwell=dwell))
         # Explicit controlled ordinary eligibility for this disposable package, not
         # a claim about fresh install or a change to any production/user app.
-        for mode in ("split","full-no-trigger","full-trigger","restricted"):
+        for mode in ("split","full-no-trigger","full-trigger"):
             cases.append(probe.run_case(mode))
-            if cases[-1].get("restore_error"):break
+        for repeat in range(2):
+            for dwell in (0,10):
+                cases.append(probe.run_case(f"allow-repeat-{repeat}-dwell-{dwell}",
+                                            scenario_override="full-no-trigger",home_dwell=dwell))
+        cases.append(probe.run_case("restricted"))
     finally:
         try:
             if original=="absent":
@@ -262,5 +272,5 @@ def main():
     (probe.out/"summary.json").write_text(json.dumps({"ordinaryPolicy":"fresh effective default before any explicit allow; separate explicit allow controls on disposable fixture only","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
     print(json.dumps(cases,indent=2))
     # A reproduced denial is an observation, not successful original acceptance.
-    return 0 if len(cases)==6 and all(x["qualified"] for x in cases) and restored else 2
+    return 0 if len(cases)==14 and all(x["qualified"] for x in cases) and restored else 2
 if __name__=="__main__":raise SystemExit(main())

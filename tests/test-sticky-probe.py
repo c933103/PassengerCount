@@ -39,10 +39,17 @@ class StickyProbeControls(unittest.TestCase):
     def test_fresh_modes_do_not_write_appop(self):
         import inspect
         source=inspect.getsource(m.main)
-        self.assertLess(source.index('("fresh-full-no-trigger",False)'),source.index('("split","full-no-trigger","full-trigger","restricted")'))
+        self.assertLess(source.index('("fresh-full-no-trigger",False)'),source.index('("split","full-no-trigger","full-trigger")'))
         self.assertIn('probe.run_case(mode,explicit_allow=False,clear=clear)',source)
-        self.assertIn('len(cases)==6',source)
-        self.assertIn('scenario=mode.removeprefix("fresh-")',inspect.getsource(m.Probe.run_case))
+        self.assertIn('len(cases)==14',source)
+        self.assertIn('scenario=scenario_override or mode.removeprefix("fresh-")',inspect.getsource(m.Probe.run_case))
+    def test_repeat_dwell_is_matched_and_before_restriction(self):
+        import inspect
+        source=inspect.getsource(m.main)
+        self.assertEqual(source.count('for dwell in (0,10)'),2)
+        self.assertLess(source.index('fresh-repeat-'),source.index('allow-repeat-'))
+        self.assertLess(source.index('allow-repeat-'),source.index('probe.run_case("restricted")'))
+        self.assertIn('if home_dwell:time.sleep(home_dwell)',inspect.getsource(m.Probe.setup))
     def test_pid_validation(self):
         self.assertEqual(m.valid_pid("42\n"),42)
         for bad in ("","1 2","-1","0","2; kill 5"):
