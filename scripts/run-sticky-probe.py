@@ -121,14 +121,19 @@ class Probe:
         (d/"before-kill-services.txt").write_text(before)
         if "isForeground=true" not in before:raise RuntimeError("foreground service not retained after HOME")
         return ui,service
-    def run_case(self,mode):
+    def run_case(self,mode,explicit_allow=True,clear=True):
         d=self.out/mode;d.mkdir(parents=True,exist_ok=True)
-        rec={"mode":mode,"kind":self.kind,"qualified":False}
+        rec={"mode":mode,"kind":self.kind,"qualified":False,"explicitAllow":explicit_allow,"clear":clear}
+        scenario=mode.removeprefix("fresh-")
         try:
-            ui,old=self.setup(d)
+            ui,old=self.setup(d,explicit_allow=explicit_allow,clear=clear)
+            raw=(d/"after-clear-mode.stdout").read_text()
+            rec.update(initialRecord=appop_mode(raw),initialEffective=appop_effective(raw))
+            if not explicit_allow and rec["initialEffective"]!="allow":
+                raise RuntimeError("fresh fixture is not ordinarily eligible; no mode override applied")
             rec.update(old_ui_pid=ui,old_service_pid=old)
             # Positive restriction control, applied only to the disposable test package.
-            if mode=="restricted":
+            if scenario=="restricted":
                 p=self.shell("cmd","appops","set","--user","0",PKG,"RUN_ANY_IN_BACKGROUND","ignore")
                 self.capture(d,"restricted-set",p)
                 state=self.shell("cmd","appops","get","--user","0",PKG,"RUN_ANY_IN_BACKGROUND")
@@ -139,17 +144,21 @@ class Probe:
                 if "isForeground=true" not in s:
                     rec.update(outcome="restriction_demoted_before_kill",qualified=True)
                     return rec
-            targets=[old] if mode=="split" else [ui,old]
+            targets=[old] if scenario=="split" else [ui,old]
             # run-as uses the debug fixture's own UID; never signal a different app/process.
             if valid_pid(self.shell("pidof",TRACK).stdout)!=old or valid_pid(self.shell("pidof",PKG).stdout)!=ui:
                 raise RuntimeError("target identity changed before kill")
+            rec["beforeKillRecord"]=self.read_mode(d,"immediately-before-kill-mode")
+            rec["beforeKillEffective"]=appop_effective((d/"immediately-before-kill-mode.stdout").read_text())
+            if scenario!="restricted" and rec["beforeKillEffective"]!="allow":
+                raise RuntimeError("ordinary eligibility changed before kill")
             rec["kill_begin_ns"]=time.monotonic_ns()
             kill=self.shell("run-as",PKG,"kill","-9",*(str(p) for p in targets),check=False)
             rec["kill_end_ns"]=time.monotonic_ns()
             self.capture(d,"kill",kill)
             if kill.returncode!=0:raise RuntimeError("fixture self-UID kill failed")
             # Require a real no-match exit, never infer absence from empty output on success.
-            names=[TRACK] if mode=="split" else [PKG,TRACK]
+            names=[TRACK] if scenario=="split" else [PKG,TRACK]
             deadline=time.monotonic()+.85
             absence=None
             for i in range(8):
@@ -161,11 +170,11 @@ class Probe:
                 time.sleep(.025)
             if absence is None:raise RuntimeError("process absence not demonstrated")
             rec["absence_ns"]=absence
-            if mode=="split":
+            if scenario=="split":
                 surviving=valid_pid(self.shell("pidof",PKG).stdout)
                 if surviving!=ui:raise RuntimeError("service-only scope not confirmed")
                 rec["ui_survived"]=True
-            if mode in ("split","full-trigger"):
+            if scenario in ("split","full-trigger"):
                 rec["trigger_begin_ns"]=time.monotonic_ns()
                 p=self.shell("am","start-foreground-service","-n",HELPER_COMPONENT,"-a","TRIGGER")
                 rec["trigger_end_ns"]=time.monotonic_ns()
@@ -175,7 +184,7 @@ class Probe:
             def observed():
                 log=self.log()
                 _,terms=parse_outcomes(log,old,self.expected_type)
-                if mode in ("split","full-trigger") and not re.search(r"StickyHelper\s*:\s*HELPER TRIGGER pid=",log):return None
+                if scenario in ("split","full-trigger") and not re.search(r"StickyHelper\s*:\s*HELPER TRIGGER pid=",log):return None
                 if terms:return log,terms
                 return None
             rec["observation_start_ns"]=time.monotonic_ns()
@@ -184,7 +193,7 @@ class Probe:
             log=self.log();(d/"terminal-log.txt").write_text(log)
             rows,terms=parse_outcomes(log,old,self.expected_type)
             rec["restart_rows"]=rows
-            if mode in ("split","full-trigger") and not re.search(r"StickyHelper\s*:\s*HELPER TRIGGER pid=",log):raise RuntimeError("helper foreground trigger not witnessed")
+            if scenario in ("split","full-trigger") and not re.search(r"StickyHelper\s*:\s*HELPER TRIGGER pid=",log):raise RuntimeError("helper foreground trigger not witnessed")
             service_dump=self.shell("dumpsys","activity","services",PKG).stdout
             (d/"terminal-services.txt").write_text(service_dump)
             if got:
@@ -201,6 +210,8 @@ class Probe:
                 else:
                     rec["outcome"]="unexpected_exception"
             else:rec["outcome"]="no_terminal_observed_within_20s"
+            rec["terminalRecord"]=self.read_mode(d,"terminal-mode")
+            rec["terminalEffective"]=appop_effective((d/"terminal-mode.stdout").read_text())
             rec["qualified"]=True
         except (RuntimeError,ValueError,subprocess.TimeoutExpired) as exc:
             rec.update(outcome="unqualified",detail=str(exc))
@@ -210,7 +221,7 @@ class Probe:
                 (d/"events.txt").write_text(self.command("logcat","-d","-b","events","-v","threadtime",check=False).stdout)
                 (d/"final-log.txt").write_text(self.log())
             except Exception as exc:rec["evidence_error"]=type(exc).__name__;rec["qualified"]=False
-            if mode=="restricted":
+            if scenario=="restricted":
                 try:
                     self.set_mode(d,"allow","restricted-restore-controlled-baseline")
                 except (RuntimeError,ValueError,subprocess.TimeoutExpired):rec["qualified"]=False;rec["restore_error"]=True
@@ -228,17 +239,10 @@ def main():
     cases=[]
     original=probe.read_mode(probe.out,"fresh-install-mode")
     original_effective=appop_effective((probe.out/"fresh-install-mode.stdout").read_text())
-    fresh=probe.out/"fresh-unmodified-start";fresh.mkdir(exist_ok=True)
-    fresh_result={"mode":"fresh-unmodified-start","kind":a.kind,"qualified":False}
     try:
-        try:
-            ui,svc=probe.setup(fresh,explicit_allow=False,clear=False)
-            fresh_result.update(outcome="initial_foreground_retained",qualified=True,ui_pid=ui,service_pid=svc)
-        except (RuntimeError,ValueError,subprocess.TimeoutExpired) as exc:
-            fresh_result.update(outcome="unqualified_initial_state",detail=str(exc))
-        finally:
-            (fresh/"final-log.txt").write_text(probe.log())
-            (fresh/"result.json").write_text(json.dumps(fresh_result,indent=2)+"\n")
+        # Complete actual default-policy restart tests BEFORE any app-op write.
+        for mode,clear in (("fresh-full-no-trigger",False),("fresh-full-trigger",True)):
+            cases.append(probe.run_case(mode,explicit_allow=False,clear=clear))
         # Explicit controlled ordinary eligibility for this disposable package, not
         # a claim about fresh install or a change to any production/user app.
         for mode in ("split","full-no-trigger","full-trigger","restricted"):
@@ -255,8 +259,8 @@ def main():
             restored=restored_effective==original_effective
         except (RuntimeError,ValueError,subprocess.TimeoutExpired):restored=False
         (probe.out/"mode-restore.json").write_text(json.dumps({"original":original,"originalEffective":original_effective,"restored":restored,"finalRecord":locals().get("restored_mode"),"finalEffective":locals().get("restored_effective")},indent=2)+"\n")
-    (probe.out/"summary.json").write_text(json.dumps({"fresh":fresh_result,"ordinaryPolicy":"explicit allow on disposable fixture only","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
+    (probe.out/"summary.json").write_text(json.dumps({"ordinaryPolicy":"fresh effective default before any explicit allow; separate explicit allow controls on disposable fixture only","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
     print(json.dumps(cases,indent=2))
     # A reproduced denial is an observation, not successful original acceptance.
-    return 0 if len(cases)==4 and all(x["qualified"] for x in cases) and restored else 2
+    return 0 if len(cases)==6 and all(x["qualified"] for x in cases) and restored else 2
 if __name__=="__main__":raise SystemExit(main())

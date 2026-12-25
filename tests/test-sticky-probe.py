@@ -36,6 +36,13 @@ class StickyProbeControls(unittest.TestCase):
         self.assertEqual(m.appop_effective("RUN_ANY_IN_BACKGROUND: default"),"default")
         with self.assertRaises(ValueError):m.appop_mode("Uid mode: RUN_ANY_IN_BACKGROUND: ignore")
         with self.assertRaises(ValueError):m.appop_mode("Error: bad query")
+    def test_fresh_modes_do_not_write_appop(self):
+        import inspect
+        source=inspect.getsource(m.main)
+        self.assertLess(source.index('("fresh-full-no-trigger",False)'),source.index('("split","full-no-trigger","full-trigger","restricted")'))
+        self.assertIn('probe.run_case(mode,explicit_allow=False,clear=clear)',source)
+        self.assertIn('len(cases)==6',source)
+        self.assertIn('scenario=mode.removeprefix("fresh-")',inspect.getsource(m.Probe.run_case))
     def test_pid_validation(self):
         self.assertEqual(m.valid_pid("42\n"),42)
         for bad in ("","1 2","-1","0","2; kill 5"):
