@@ -1,10 +1,12 @@
-name: PassengerCount API37.2 corrected command-line tools and verified guest readiness
+name: PassengerCount API37.2 full restart gate with version-aware log grammar
 'on':
   push:
     branches:
     - diagnostic/passenger19-api35-image-contrast-20261223
     paths:
     - .github/workflows/api37-stock-renderer-recovery.yml
+    - scripts/prepare-api37-log-contrast.py
+    - tests/test-api37-log-contrast.mjs
 permissions:
   contents: read
   actions: read
@@ -26,10 +28,10 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 37dbe85ac8db0d73a8b78de276b681498ee8a593
+        test "$(git rev-parse HEAD^)" = aff4ba82e002dfb12b6575598b74bd1ff0bdf518
 
-        diff -u <(printf ''%s\n'' .github/workflows/api37-stock-renderer-recovery.yml | sort) <(git diff --name-only HEAD^
-        HEAD | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/api37-stock-renderer-recovery.yml scripts/prepare-api37-log-contrast.py
+        tests/test-api37-log-contrast.mjs | sort) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
 
@@ -161,7 +163,10 @@ jobs:
         $ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager\",\"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager\",1).replace(capacity+\"\
         \\n\"+anchor,anchor,1).replace(new,old,1)==s\np.write_text(t)\nprint(\"DIAGNOSTIC_ENV_ONLY: swiftshader renderer,\
         \ 8192 MB data partition, read-only capacity receipts\")\nPYGPU\nbash -n scripts/test-android-installed.image-contrast.generated.sh\n\
-        test \"$(git hash-object scripts/android-restart-race.sh)\" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\n"
+        test \"$(git hash-object scripts/android-restart-race.sh)\" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\npython3 ../diagnostic/scripts/prepare-api37-log-contrast.py\
+        \ .\nnode --check scripts/analyze-android-restart-race.api37-log-contrast.generated.mjs\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\n\
+        bash -n scripts/test-android-installed.image-contrast.generated.sh\nnode ../diagnostic/tests/test-api37-log-contrast.mjs\
+        \ .\n"
       working-directory: original
     - name: Run unchanged journal and restart assertions on pinned diagnostic guest
       id: installed
@@ -175,7 +180,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-stock-api37.2-cmdline22-verified-${{ github.sha }}
+        name: PassengerCount-stock-api37.2-version-aware-log-${{ github.sha }}
         path: 'original/android/build/lifecycle-evidence
 
           '
