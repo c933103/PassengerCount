@@ -1,0 +1,85 @@
+name: Isolated sticky foreground-process absence framework contrast
+'on':
+  push:
+    branches:
+      - diagnostic/passenger19-api35-image-contrast-20261223
+    paths:
+      - .github/workflows/sticky-framework-absence-contrast.yml
+      - verification/passenger19/20261225-0208-absence-framework/**
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+        mode: [repack, candidate]
+    steps:
+      - name: Only the existing disposable GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify diagnostic-only scope; no production code or original gates changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 468137726713509e33a05e54145403a5328e7274
+          diff -u <(printf '%s\n' .github/workflows/sticky-framework-absence-contrast.yml verification/passenger19/20261225-0208-absence-framework/PatchAbsentTracker.java verification/passenger19/20261225-0208-absence-framework/pack-verified.py verification/passenger19/20261225-0208-absence-framework/audit-smali.py verification/passenger19/20261225-0208-absence-framework/semantic-audit.json verification/passenger19/20261225-0208-absence-framework/apply-test-framework.sh verification/passenger19/20261225-0208-absence-framework/generate-launcher.py verification/passenger19/20261225-0208-absence-framework/user-stop-control.py verification/passenger19/20261225-0208-absence-framework/README.md verification/passenger19/20261225-0208-absence-framework/android15-candidate.patch verification/passenger19/20261225-0208-absence-framework/android16-candidate.patch verification/passenger19/20261225-0208-absence-framework/TrackerControl15.java verification/passenger19/20261225-0208-absence-framework/TrackerControl16.java | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+          test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+          bash -n scripts/build-sticky-probe.sh
+          bash -n scripts/test-sticky-probe.sh
+          python3 tests/test-sticky-probe.py
+          bash -n verification/passenger19/20261225-0208-absence-framework/apply-test-framework.sh
+          python3 -m py_compile verification/passenger19/20261225-0208-absence-framework/pack-verified.py verification/passenger19/20261225-0208-absence-framework/generate-launcher.py verification/passenger19/20261225-0208-absence-framework/user-stop-control.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Re-execute source-derived absent-decision controls, generate unchanged test launcher
+        run: |
+          set -euo pipefail
+          java verification/passenger19/20261225-0208-absence-framework/TrackerControl15.java
+          java verification/passenger19/20261225-0208-absence-framework/TrackerControl16.java
+          python3 verification/passenger19/20261225-0208-absence-framework/generate-launcher.py scripts/test-sticky-probe.sh scripts/test-sticky-framework-runtime.sh
+          bash -n scripts/test-sticky-framework-runtime.sh
+      - name: Prepare Android SDK 35 compile tools
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build independent disposable fixture pair
+        run: bash scripts/build-sticky-probe.sh
+      - name: Diagnose KVM and grant runner-only access
+        run: bash scripts/ensure-android-kvm.sh lifecycle
+      - name: Install headless Android emulator runtime dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then
+            sudo -n apt-get update -qq
+            sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
+          fi
+          ldconfig -p | grep -F libpulse.so.0
+      - name: Test the exact binary-matched repack versus absence policy in a disposable userdebug image
+        timeout-minutes: 35
+        env:
+          PC_PATCH_MODE: ${{ matrix.mode }}
+        run: bash scripts/test-sticky-framework-runtime.sh "${{ matrix.api }}" location
+      - name: Retain diagnostic evidence, not production acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sticky-framework-absence-api${{ matrix.api }}-${{ matrix.mode }}-${{ github.sha }}
+          path: |
+            android/build/sticky-probe/evidence
+            !android/build/sticky-probe/evidence/framework-transform/*.jar
+            !android/build/sticky-probe/evidence/framework-transform/*.dex
+            !android/build/sticky-probe/evidence/framework-transform/lib/**
+          if-no-files-found: warn

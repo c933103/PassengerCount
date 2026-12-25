@@ -1,0 +1,24 @@
+--- a/services/core/java/com/android/server/am/ActiveServices.java
++++ b/services/core/java/com/android/server/am/ActiveServices.java
+@@ -2114,9 +2114,18 @@
+      */
+     private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName) {
+         final UidRecord uidRec = mAm.mProcessList.getUidRecordLOSP(uid);
+-        ProcessRecord app = null;
+-        return uidRec != null && ((app = uidRec.getProcessInPackage(packageName)) != null)
+-                && isForegroundServiceAllowedInBackgroundRestricted(app);
++        final ProcessRecord app = uidRec == null ? null
++                : uidRec.getProcessInPackage(packageName);
++        if (app != null) {
++            return isForegroundServiceAllowedInBackgroundRestricted(app);
++        }
++        // A sticky service can retain foreground state while its process is
++        // being restarted. Process absence is not evidence of app restriction.
++        // Use the same package-level restriction source that initializes the
++        // replacement process. If the tracker is unavailable, retain the old
++        // conservative rejection rather than grant eligibility.
++        final AppStateTracker tracker = getAppStateTracker();
++        return tracker != null && !tracker.isAppBackgroundRestricted(uid, packageName);
+     }
+ 
+     /*

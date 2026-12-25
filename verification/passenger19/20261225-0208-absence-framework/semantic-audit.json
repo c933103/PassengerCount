@@ -1,0 +1,20 @@
+[
+  {
+    "api": 35,
+    "classCount": 6823,
+    "implicitDefaultValuesNormalizedInBothArms": 5,
+    "onlyCandidateChangedMethod": "com/android/server/am/ActiveServices.smali:isForegroundServiceAllowedInBackgroundRestricted(ILjava/lang/String;)Z",
+    "stockDexSha256": "51c668be9387f76e46eec3c5fdaaa1b544f9e76ff14ec7b9983f021c0dafcb85",
+    "repackDexSha256": "218913b2dea4f4ff691210a0278385122b6c1ceaa9fe6b32260282257c078fde",
+    "candidateDexSha256": "2e1ce049d2c7a2472aa0fe3429d342baae88b5bae52f28ff3826692a11d9fd71"
+  },
+  {
+    "api": 36,
+    "classCount": 6963,
+    "implicitDefaultValuesNormalizedInBothArms": 9,
+    "onlyCandidateChangedMethod": "com/android/server/am/ActiveServices.smali:isForegroundServiceAllowedInBackgroundRestricted(ILjava/lang/String;)Z",
+    "stockDexSha256": "08af436e41cfa3fe350e53b2ad1f8f9d8368431f3dc48ee08e6f1bf55441a0a9",
+    "repackDexSha256": "fbde8a9ecde004924c831823c433a4ade87e2243e05412acd15618b523b5fb93",
+    "candidateDexSha256": "a5822e951337b87596c0e0cde4c4017899ded71798c10cf4e9e383481028a1b7"
+  }
+]
