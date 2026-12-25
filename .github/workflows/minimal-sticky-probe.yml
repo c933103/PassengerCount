@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = d8e5e4aa561e412e7c4281e724128d73b69fc980
-          diff -u <(printf '%s\n' .github/workflows/minimal-sticky-probe.yml scripts/run-sticky-probe.py tests/test-sticky-probe.py tests/sticky-probe/HelperService.java tests/sticky-probe/HelperActivity.java tests/sticky-probe/HelperManifest.xml scripts/build-sticky-probe.sh | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = a285727075beb7cab2c8a434e4f89c8b2f8b626c
+          diff -u <(printf '%s\n' .github/workflows/minimal-sticky-probe.yml scripts/run-sticky-probe.py tests/test-sticky-probe.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
           test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
           bash -n scripts/build-sticky-probe.sh
@@ -63,7 +63,7 @@ jobs:
           fi
           ldconfig -p | grep -F libpulse.so.0
       - name: Observe separately evidenced cold FGS sweeps during complete target UID absence
-        timeout-minutes: 12
+        timeout-minutes: 17
         run: bash scripts/test-sticky-probe.sh "${{ matrix.api }}" "${{ matrix.kind }}"
       - name: Retain diagnostic evidence, not production acceptance
         if: always()

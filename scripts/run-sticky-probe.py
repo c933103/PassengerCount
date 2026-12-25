@@ -207,15 +207,33 @@ class Probe:
             # run-as uses the debug fixture's own UID; never signal a different app/process.
             if valid_pid(self.shell("pidof",TRACK).stdout)!=old or valid_pid(self.shell("pidof",PKG).stdout)!=ui:
                 raise RuntimeError("target identity changed before kill")
-            rec["beforeKillRecord"]=self.read_mode(d,"immediately-before-kill-mode")
-            rec["beforeKillEffective"]=appop_effective((d/"immediately-before-kill-mode.stdout").read_text())
-            if scenario!="restricted" and rec["beforeKillEffective"]!="allow":
-                raise RuntimeError("ordinary eligibility changed before kill")
-            global_services=self.shell("dumpsys","activity","services")
+            # Wait on the actual foreground-app flag rather than an arbitrary
+            # dwell. Counterbalanced arms have the identical readiness criterion.
+            # The readiness test is read-only and completes before the kill.
+            ready_start=time.monotonic_ns()
+            attempts=0
+            def target_not_top():
+                nonlocal attempts
+                attempts+=1
+                g=self.shell("dumpsys","activity","services")
+                self.capture(d,"before-kill-global-services-%02d"%attempts,g)
+                rows=active_fg_apps(g.stdout)
+                t=rows.get(PKG)
+                if not t or t["active"]!=1:return None
+                if t["onTop"]:return None
+                return g,rows
+            if scenario=="restricted":
+                global_services=self.shell("dumpsys","activity","services")
+                active=active_fg_apps(global_services.stdout)
+                if PKG not in active or active[PKG]["active"]!=1:
+                    raise RuntimeError("restricted control no longer has active record")
+            else:
+                state=self.wait(target_not_top,8,step=.15)
+                if not state:raise RuntimeError("target never reached observed non-top active state")
+                global_services,active=state
             self.capture(d,"immediately-before-kill-global-services",global_services)
-            active=active_fg_apps(global_services.stdout)
-            if PKG not in active or active[PKG]["active"]!=1:
-                raise RuntimeError("target active-foreground-app entry not established")
+            rec["nonTopWaitMs"]=round((time.monotonic_ns()-ready_start)/1e6,3)
+            rec["nonTopReadAttempts"]=attempts
             rec["beforeKillActiveFgApps"]={k:active[k] for k in (PKG,HELPER) if k in active}
             if helper_mode=="warm" and (HELPER not in active or active[HELPER]["active"]!=1):
                 raise RuntimeError("warm helper active record not verified")
@@ -232,6 +250,10 @@ class Probe:
                 raise RuntimeError("warm helper process was absent")
             if rec["beforeKillHelperPid"] is None and not absence_is_valid(helper_pid):
                 raise RuntimeError("helper process observation invalid")
+            rec["beforeKillRecord"]=self.read_mode(d,"immediately-before-kill-mode")
+            rec["beforeKillEffective"]=appop_effective((d/"immediately-before-kill-mode.stdout").read_text())
+            if scenario!="restricted" and rec["beforeKillEffective"]!="allow":
+                raise RuntimeError("ordinary eligibility changed before kill")
             rec["kill_begin_ns"]=time.monotonic_ns()
             kill=self.shell("run-as",PKG,"kill","-9",*(str(p) for p in targets),check=False)
             rec["kill_end_ns"]=time.monotonic_ns()
@@ -333,7 +355,7 @@ def main():
     try:
         # All ordinary cases keep real untouched default policy. Counterbalance
         # cold/no helper/warm order so a first-run boot effect cannot define a group.
-        sequences=(("none","cold","warm"),("cold","warm","none"),("warm","none","cold"),("none","warm","cold"))
+        sequences=(("none","cold","warm"),("cold","warm","none"),("warm","none","cold"),("none","warm","cold"),("warm","cold","none"),("cold","none","warm"))
         for repeat,order in enumerate(sequences):
             for mode in order:
                 scenario="full-no-trigger" if mode=="none" else "full-trigger"
@@ -354,8 +376,8 @@ def main():
             restored=restored_effective==original_effective
         except (RuntimeError,ValueError,subprocess.TimeoutExpired):restored=False
         (probe.out/"mode-restore.json").write_text(json.dumps({"original":original,"originalEffective":original_effective,"restored":restored,"finalRecord":locals().get("restored_mode"),"finalEffective":locals().get("restored_effective")},indent=2)+"\n")
-    (probe.out/"summary.json").write_text(json.dumps({"ordinaryPolicy":"untouched default; cold helper, warm helper, and no helper; actual overlap separately qualified","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
+    (probe.out/"summary.json").write_text(json.dumps({"ordinaryPolicy":"untouched default; observed non-top target readiness; cold, warm and no helper; actual overlap independently qualified","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
     print(json.dumps(cases,indent=2))
     # A reproduced denial is an observation, not successful original acceptance.
-    return 0 if len(cases)==14 and all(x["qualified"] for x in cases) and restored else 2
+    return 0 if len(cases)==20 and all(x["qualified"] for x in cases) and restored else 2
 if __name__=="__main__":raise SystemExit(main())

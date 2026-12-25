@@ -41,8 +41,16 @@ class StickyProbeControls(unittest.TestCase):
         source=inspect.getsource(m.main)
         self.assertLess(source.index('sequences='),source.index('probe.run_case("restricted")'))
         self.assertIn('explicit_allow=False',source)
-        self.assertIn('len(cases)==14',source)
+        self.assertIn('len(cases)==20',source)
         self.assertIn('scenario=scenario_override or mode.removeprefix("fresh-")',inspect.getsource(m.Probe.run_case))
+    def test_non_top_is_state_based_and_before_kill(self):
+        import inspect
+        source=inspect.getsource(m.Probe.run_case)
+        self.assertIn('if t["onTop"]:return None',source)
+        self.assertIn('self.wait(target_not_top,8,step=.15)',source)
+        self.assertLess(source.index('self.wait(target_not_top,8'),source.index('rec["kill_begin_ns"]'))
+        self.assertIn('scenario=="restricted"',source)
+        self.assertIn('before-kill-global-services-%02d',source)
     def test_prewarm_does_not_enter_foreground(self):
         import inspect
         source=(ROOT/"tests/sticky-probe/HelperActivity.java").read_text()
