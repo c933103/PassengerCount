@@ -29,6 +29,13 @@ class StickyProbeControls(unittest.TestCase):
     def test_absence_exact_return_code(self):
         for code,out,err,want in [(1,"","",True),(0,"","",False),(1,"20","",False),(1,"","denied",False),(2,"","",False)]:
             self.assertEqual(m.absence_is_valid(subprocess.CompletedProcess([],code,out,err)),want)
+    def test_explicit_appop_and_absence_not_conflated(self):
+        for raw,expected in [("RUN_ANY_IN_BACKGROUND: allow; time=+1s ago","allow"),("RUN_ANY_IN_BACKGROUND: default","default"),("RUN_ANY_IN_BACKGROUND: ignore","ignore"),("No operations.\nDefault mode: allow","absent")]:
+            self.assertEqual(m.appop_mode(raw),expected)
+        self.assertEqual(m.appop_effective("No operations.\nDefault mode: allow"),"allow")
+        self.assertEqual(m.appop_effective("RUN_ANY_IN_BACKGROUND: default"),"default")
+        with self.assertRaises(ValueError):m.appop_mode("Uid mode: RUN_ANY_IN_BACKGROUND: ignore")
+        with self.assertRaises(ValueError):m.appop_mode("Error: bad query")
     def test_pid_validation(self):
         self.assertEqual(m.valid_pid("42\n"),42)
         for bad in ("","1 2","-1","0","2; kill 5"):

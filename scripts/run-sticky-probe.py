@@ -24,6 +24,19 @@ def parse_outcomes(log,oldpid,expected_type):
     return rows,terminal
 def absence_is_valid(p):
     return p.returncode==1 and not p.stdout.strip() and not p.stderr.strip()
+def appop_mode(raw):
+    # Distinguish explicit recorded mode from absence; never write MODE_DEFAULT to represent no record.
+    if "Uid mode:" in raw:raise ValueError("unexpected UID-level app-op override")
+    m=re.search(r"^\s*RUN_ANY_IN_BACKGROUND:\s*(allow|ignore|deny|default|foreground)\b",raw,re.M)
+    if m:return m.group(1)
+    if re.search(r"No operations\.|Default mode:",raw,re.I):return "absent"
+    raise ValueError("unrecognized app-op mode")
+def appop_effective(raw):
+    mode=appop_mode(raw)
+    if mode!="absent":return mode
+    m=re.search(r"Default mode:\s*(allow|ignore|deny|default|foreground)\b",raw)
+    if m:return m.group(1)
+    raise ValueError("no effective default reported")
 def valid_pid(s):
     if not re.fullmatch(r"[1-9]\d*",s.strip()):raise ValueError("not exactly one PID")
     return int(s)
@@ -51,12 +64,24 @@ class Probe:
             if val:return val
             time.sleep(step)
         return None
-    def setup(self,d):
+    def read_mode(self,d,name):
+        p=self.shell("cmd","appops","get","--user","0",PKG,"RUN_ANY_IN_BACKGROUND")
+        self.capture(d,name,p)
+        return appop_mode(p.stdout)
+    def set_mode(self,d,mode,name):
+        p=self.shell("cmd","appops","set","--user","0",PKG,"RUN_ANY_IN_BACKGROUND",mode)
+        self.capture(d,name,p)
+        read=self.shell("cmd","appops","get","--user","0",PKG,"RUN_ANY_IN_BACKGROUND")
+        self.capture(d,name+"-readback",read)
+        if appop_effective(read.stdout)!=mode:raise RuntimeError("effective app-op state did not match requested fixture mode")
+    def setup(self,d,explicit_allow=True,clear=True):
         # Fresh package state only; no adjustment of device-wide policy.
         self.shell("am","force-stop",PKG)
         self.shell("am","force-stop",HELPER)
-        self.shell("cmd","appops","set","--user","0",PKG,"RUN_ANY_IN_BACKGROUND","default")
-        self.shell("pm","clear",PKG)
+        self.read_mode(d,"before-clear-mode")
+        if clear:self.shell("pm","clear",PKG)
+        self.read_mode(d,"after-clear-mode")
+        if explicit_allow:self.set_mode(d,"allow","ordinary-control-mode")
         self.shell("pm","grant",PKG,"android.permission.ACCESS_COARSE_LOCATION")
         self.shell("pm","grant",PKG,"android.permission.ACCESS_FINE_LOCATION")
         self.command("logcat","-b","all","-c")
@@ -67,12 +92,18 @@ class Probe:
         p=self.shell("am","start","-W","-n",PKG+"/.ProbeActivity","--ez","start","true","--es","kind",self.kind)
         self.capture(d,"activity-start",p)
         def initial():
-            if not re.search(r"StickyProbe\s*:\s*PROMOTED pid=\d+ nullIntent=false restricted=(true|false) type="+str(self.expected_type),self.log()):return None
+            log=self.log()
             s=self.shell("dumpsys","activity","services",PKG).stdout
+            (d/"initial-last-services.txt").write_text(s)
+            (d/"initial-last-log.txt").write_text(log)
+            if not re.search(r"StickyProbe\s*:\s*PROMOTED pid=\d+ nullIntent=false restricted=false type="+str(self.expected_type),log):return None
             if "isForeground=true" not in s:return None
             return s
         foreground=self.wait(initial,10)
-        if not foreground:raise RuntimeError("initial foreground promotion not verified")
+        if not foreground:
+            if re.search(r"StickyProbe\s*:\s*ENTER pid=\d+ nullIntent=false restricted=true",self.log()):
+                raise RuntimeError("initial app reported background restriction; foreground not established")
+            raise RuntimeError("initial foreground promotion not verified")
         (d/"initial-services.txt").write_text(foreground)
         ui=valid_pid(self.shell("pidof",PKG).stdout)
         service=valid_pid(self.shell("pidof",TRACK).stdout)
@@ -161,8 +192,10 @@ class Probe:
                 if t["outcome"]=="PROMOTED":
                     actual=self.shell("pidof",TRACK,check=False)
                     if actual.returncode or valid_pid(actual.stdout)!=t["pid"] or "isForeground=true" not in service_dump:
-                        raise RuntimeError("promotion did not remain on the new service PID")
-                    rec["outcome"]="recovered"
+                        if "not allowed due to bg restriction" in log and PKG in log and t["restricted"]:
+                            rec["outcome"]="returned_but_restricted_without_promotion"
+                        else:raise RuntimeError("promotion did not remain on the new service PID")
+                    else:rec["outcome"]="recovered"
                 elif t["outcome"]=="DENIED" and t["exception"]=="ForegroundServiceStartNotAllowedException":
                     rec["outcome"]="denied"
                 else:
@@ -179,12 +212,8 @@ class Probe:
             except Exception as exc:rec["evidence_error"]=type(exc).__name__;rec["qualified"]=False
             if mode=="restricted":
                 try:
-                    p=self.shell("cmd","appops","set","--user","0",PKG,"RUN_ANY_IN_BACKGROUND","default",check=False)
-                    self.capture(d,"restricted-restore",p)
-                    post=self.shell("cmd","appops","get","--user","0",PKG,"RUN_ANY_IN_BACKGROUND",check=False)
-                    self.capture(d,"restricted-restored-state",post)
-                    if p.returncode or post.returncode or re.search(r"RUN_ANY_IN_BACKGROUND:\s*ignore",post.stdout):raise RuntimeError("restricted app-op not restored")
-                except (RuntimeError,subprocess.TimeoutExpired):rec["qualified"]=False;rec["restore_error"]=True
+                    self.set_mode(d,"allow","restricted-restore-controlled-baseline")
+                except (RuntimeError,ValueError,subprocess.TimeoutExpired):rec["qualified"]=False;rec["restore_error"]=True
             (d/"result.json").write_text(json.dumps(rec,indent=2)+"\n")
         return rec
 
@@ -197,11 +226,37 @@ def main():
     (probe.out/"target-uid.txt").write_text(uid)
     if not re.search(r"package:"+re.escape(PKG)+r" uid:\d+",uid):raise SystemExit("target UID unavailable")
     cases=[]
-    for mode in ("split","full-no-trigger","full-trigger","restricted"):
-        cases.append(probe.run_case(mode))
-        if cases[-1].get("restore_error"):break
-    (probe.out/"summary.json").write_text(json.dumps(cases,indent=2)+"\n")
+    original=probe.read_mode(probe.out,"fresh-install-mode")
+    original_effective=appop_effective((probe.out/"fresh-install-mode.stdout").read_text())
+    fresh=probe.out/"fresh-unmodified-start";fresh.mkdir(exist_ok=True)
+    fresh_result={"mode":"fresh-unmodified-start","kind":a.kind,"qualified":False}
+    try:
+        try:
+            ui,svc=probe.setup(fresh,explicit_allow=False,clear=False)
+            fresh_result.update(outcome="initial_foreground_retained",qualified=True,ui_pid=ui,service_pid=svc)
+        except (RuntimeError,ValueError,subprocess.TimeoutExpired) as exc:
+            fresh_result.update(outcome="unqualified_initial_state",detail=str(exc))
+        finally:
+            (fresh/"final-log.txt").write_text(probe.log())
+            (fresh/"result.json").write_text(json.dumps(fresh_result,indent=2)+"\n")
+        # Explicit controlled ordinary eligibility for this disposable package, not
+        # a claim about fresh install or a change to any production/user app.
+        for mode in ("split","full-no-trigger","full-trigger","restricted"):
+            cases.append(probe.run_case(mode))
+            if cases[-1].get("restore_error"):break
+    finally:
+        try:
+            if original=="absent":
+                p=probe.shell("cmd","appops","reset","--user","0",PKG)
+                probe.capture(probe.out,"restore-fresh-mode",p)
+            else:probe.set_mode(probe.out,original,"restore-fresh-mode")
+            restored_mode=probe.read_mode(probe.out,"fresh-mode-restored")
+            restored_effective=appop_effective((probe.out/"fresh-mode-restored.stdout").read_text())
+            restored=restored_effective==original_effective
+        except (RuntimeError,ValueError,subprocess.TimeoutExpired):restored=False
+        (probe.out/"mode-restore.json").write_text(json.dumps({"original":original,"originalEffective":original_effective,"restored":restored,"finalRecord":locals().get("restored_mode"),"finalEffective":locals().get("restored_effective")},indent=2)+"\n")
+    (probe.out/"summary.json").write_text(json.dumps({"fresh":fresh_result,"ordinaryPolicy":"explicit allow on disposable fixture only","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
     print(json.dumps(cases,indent=2))
     # A reproduced denial is an observation, not successful original acceptance.
-    return 0 if len(cases)==4 and all(x["qualified"] for x in cases) else 2
+    return 0 if len(cases)==4 and all(x["qualified"] for x in cases) and restored else 2
 if __name__=="__main__":raise SystemExit(main())
