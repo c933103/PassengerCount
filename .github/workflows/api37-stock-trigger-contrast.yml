@@ -1,0 +1,238 @@
+name: PassengerCount API37.2 independent restart trigger vs no-trigger diagnostic
+'on':
+  push:
+    branches:
+    - diagnostic/passenger19-api35-image-contrast-20261223
+    paths:
+    - .github/workflows/api37-stock-trigger-contrast.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contrast:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push'
+      && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+    - name: Only the existing disposable GitHub-hosted runner
+      if: runner.environment != 'github-hosted'
+      run: exit 2
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+        persist-credentials: false
+        path: diagnostic
+    - name: Verify exact integration baseline and diagnostic-only file set
+      shell: bash
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD^)" = 0e605ed7ed735454be674e91ae253f34de8b6e3c
+
+        diff -u <(printf ''%s\n'' .github/workflows/api37-stock-trigger-contrast.yml)
+        <(git diff --name-only HEAD^ HEAD | sort)
+
+        test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)"
+        = 12577b5349c3ac3bae348e3858c1ff189010ade8
+
+        test "$(git hash-object scripts/build-android-tests.sh)" = c3e491b55c83fc937f5d697c38cef124c370bded
+
+        test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
+
+        test "$(git hash-object scripts/prepare-api35-extension-contrast.py)" = cce1b48f166f77915baf9064ed8c626b64e586ee
+
+        test "$(git hash-object scripts/prepare-api37-stock-contrast.py)" = e131fb725215154484e26c7fc74b8eaf69b1bffe
+
+        test "$(git hash-object scripts/prepare-api37-instrumentation.py)" = 410f53f014bd3e58b2147eaffe6a91c612a9f2f9
+
+        test "$(git hash-object tests/test-api37-stock-contrast.py)" = 00aef77ff8015e4e63c1026fdcc4f103dd8f2166
+
+        python3 tests/test-api35-image-contrast.py
+
+        python3 tests/test-api35-extension-contrast.py
+
+        python3 tests/test-api37-stock-contrast.py
+
+        '
+      working-directory: diagnostic
+    - uses: actions/checkout@v4
+      with:
+        ref: d8a2d4e7a4521527937a21163cccf5869ce28c55
+        path: original
+        persist-credentials: false
+    - name: Verify original installed acceptance checkout
+      working-directory: original
+      shell: bash
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = d8a2d4e7a4521527937a21163cccf5869ce28c55
+
+        test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)"
+        = 12577b5349c3ac3bae348e3858c1ff189010ade8
+
+        test "$(git hash-object scripts/build-android-tests.sh)" = c3e491b55c83fc937f5d697c38cef124c370bded
+
+        test "$(git hash-object scripts/android-restart-race.sh)" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb
+
+        '
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: original/package-lock.json
+    - run: npm ci
+      working-directory: original
+    - uses: actions/download-artifact@v4
+      with:
+        name: contrast-api35-api37-apks-125d68cd08bf683efa95be4df6655d60e52d170c
+        path: original/android/build
+        run-id: 51725221832
+        github-token: ${{ github.token }}
+    - name: Verify the identical APK pair before any device work
+      shell: bash
+      run: '(cd android/build && sha256sum -c contrast-apks.sha256)
+
+        printf "%s  %s\n" cdd8aad1efa7690036736c516b3f76d7f42df3a01b0146c3eb863c7e201927bb
+        android/build/PassengerCount.apk 1bcaf70f87ee2320f7f3e667989cfdbf984921a15c98dbf372a043ea50013a00
+        android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk | sha256sum
+        -c -
+
+        '
+      working-directory: original
+    - name: Diagnose KVM and grant runner-only access
+      shell: bash
+      run: bash scripts/ensure-android-kvm.sh lifecycle
+      working-directory: original
+    - name: Install headless Android emulator runtime dependency
+      shell: bash
+      run: "set -euo pipefail\n{\n  if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null\
+        \ | grep -Fxq 'install ok installed'; then\n    sudo -n apt-get update -qq\n\
+        \    sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends\
+        \ libpulse0\n  fi\n  dpkg-query -W -f='${Package} ${Version} ${Status}\\\\\
+        n' libpulse0\n  if ! ldconfig -p | grep -F 'libpulse.so.0 '; then\n    echo\
+        \ 'EMULATOR_DEPENDENCY_MISSING: libpulse.so.0 is not resolvable'\n    exit\
+        \ 2\n  fi\n  echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator\
+        \ -version and -accel-check remain required'\n} 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt\n"
+      working-directory: original
+    - name: Install exact minor-version-aware Android Command-line Tools 22.0
+      shell: bash
+      working-directory: original
+      run: "set -euo pipefail\nOUT=android/build/lifecycle-evidence\nmkdir -p \"$OUT\"\
+        \n\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\" --version > \"$OUT/original-cmdline-tools-version.txt\"\
+        \nif test ! -x \"$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager\"; then\n\
+        \  timeout --kill-after=5s 240s \"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\"\
+        \ --install \"cmdline-tools;22.0\" > \"$OUT/cmdline22-install.txt\" 2>&1\n\
+        fi\ngrep -E '^Pkg.Revision[[:space:]]*=[[:space:]]*22\\.0(\\.0)?$' \"$ANDROID_HOME/cmdline-tools/22.0/source.properties\"\
+        \ > \"$OUT/pinned-cmdline-tools-version.txt\"\n\"$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager\"\
+        \ --version >> \"$OUT/pinned-cmdline-tools-version.txt\"\ntest -x \"$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager\"\
+        \n"
+    - name: Generate pinned API35 or API37.2 diagnostic shell
+      env:
+        PASSENGER_IMAGE_VARIANT: api37.2-google-apis
+      shell: bash
+      run: "set -euo pipefail\n# Keep the baseline checkout intact apart from separately\
+        \ named diagnostic-only launch helpers.\nfor helper in prepare-api35-image-contrast.py\
+        \ prepare-api35-extension-contrast.py prepare-api37-stock-contrast.py; do\n\
+        \  test ! -e \"scripts/$helper\" || cmp \"../diagnostic/scripts/$helper\"\
+        \ \"scripts/$helper\"\n  cp \"../diagnostic/scripts/$helper\" \"scripts/$helper\"\
+        \ndone\ncase \"$PASSENGER_IMAGE_VARIANT\" in\n  google-apis) helper=prepare-api35-extension-contrast.py\
+        \ ;;\n  api37.2-google-apis) helper=prepare-api37-stock-contrast.py ;;\n \
+        \ *) exit 2 ;;\nesac\npython3 \"scripts/$helper\" prepare \"$PASSENGER_IMAGE_VARIANT\"\
+        \ scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh\n\
+        python3 - <<'PYGPU'\nfrom pathlib import Path\np=Path(\"scripts/test-android-installed.image-contrast.generated.sh\"\
+        )\ns=p.read_text()\nold=\"-gpu swiftshader_indirect -accel on\"\nnew=\"-gpu\
+        \ swiftshader -partition-size 8192 -accel on\"\nassert s.count(old)==1 and\
+        \ new not in s\nt=s.replace(old,new,1)\nassert t.replace(new,old,1)==s\nanchor='adb\
+        \ install \"$ROOT/android/build/PassengerCount.apk\" > \"$OUT/install-target.txt\"\
+        '\nassert t.count(anchor)==1\ncapacity='df -Pk \"$TEMP\" > \"$OUT/host-disk-before-install.txt\"\
+        \\nadb shell df -k /data > \"$OUT/guest-disk-before-install.txt\"\\nadb shell\
+        \ dumpsys diskstats > \"$OUT/guest-diskstats-before-install.txt\" || true'\n\
+        t=t.replace(anchor,capacity+\"\\n\"+anchor,1)\nassert t.replace(capacity+\"\
+        \\n\"+anchor,anchor,1).replace(new,old,1)==s\n# The original latest path is\
+        \ preserved for the create-only metadata control.\nfor tool in (\"sdkmanager\"\
+        ,\"avdmanager\"):\n    prior=f'$ANDROID_HOME/cmdline-tools/latest/bin/{tool}'\n\
+        \    fixed=f'$ANDROID_HOME/cmdline-tools/22.0/bin/{tool}'\n    assert t.count(prior)==1\n\
+        \    t=t.replace(prior,fixed,1)\ncreate=r\"\"\"printf 'no\\n' | \"$AVDMANAGER\"\
+        \ create avd -n \"$NAME\" -k \"$IMAGE\" -p \"$TEMP/device\" > \"$OUT/avd-create.txt\"\
+        \ 2>&1\"\"\"\nassert t.count(create)==1\nold_meta=r\"\"\"OLD_NAME=\"${NAME}_metadata_only\"\
+        \nold_rc=0\nprintf 'no\\n' | \"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager\"\
+        \ create avd -n \"$OLD_NAME\" -k \"$IMAGE\" -p \"$TEMP/old-metadata\" > \"\
+        $OUT/old-avd-create.txt\" 2>&1 || old_rc=$?\nprintf '%s\\n' \"$old_rc\" >\
+        \ \"$OUT/old-avd-create-exit.txt\"\nif test -f \"$ANDROID_AVD_HOME/$OLD_NAME.ini\"\
+        ; then\n  cp \"$ANDROID_AVD_HOME/$OLD_NAME.ini\" \"$OUT/old-avd-target.ini\"\
+        \nfi\n\"\"\"\nnew_meta=r\"\"\"\ncp \"$ANDROID_AVD_HOME/$NAME.ini\" \"$OUT/actual-avd-target.ini\"\
+        \ngrep -Fx 'target=android-37.2' \"$OUT/actual-avd-target.ini\" || { echo\
+        \ 'Invalid API37.2 AVD target' >&2; exit 2; }\n\"\"\"\nt=t.replace(create,old_meta+create+\"\
+        \\n\"+new_meta,1)\nhealth=r\"\"\"# Boot completion alone is not sufficient\
+        \ on the observed image; prove stable services.\nlast_pair=\"\"\nstable=0\n\
+        for ((sample=0;sample<60;sample++)); do\n  sf=\"$(adb shell pidof surfaceflinger\
+        \ 2>/dev/null | tr -d '\\r' || true)\"\n  ss=\"$(adb shell pidof system_server\
+        \ 2>/dev/null | tr -d '\\r' || true)\"\n  pair=\"$sf/$ss\"\n  if [[ -n \"\
+        $sf\" && -n \"$ss\" && \"$pair\" == \"$last_pair\" ]]; then stable=$((stable+1));\
+        \ else stable=0; fi\n  printf '%s\\t%s\\t%s\\t%s\\n' \"$(date -u +%FT%TZ)\"\
+        \ \"$sf\" \"$ss\" \"$stable\" >> \"$OUT/guest-stable-services.tsv\"\n  last_pair=\"\
+        $pair\"\n  if (( stable>=30 )) && adb shell cmd package list packages android\
+        \ 2>/dev/null | grep -qx 'package:android'; then break; fi\n  kill -0 \"$EMU_PID\"\
+        \ 2>/dev/null || break\n  sleep 1\ndone\n(( stable>=30 )) || { echo 'GUEST_FRAMEWORK_CRASH_LOOP:\
+        \ no 30 second service PID stability' | tee \"$OUT/blocker.txt\"; exit 2;\
+        \ }\nadb shell cmd package list packages android | grep -qx 'package:android'\n\
+        \"\"\"\nt=t.replace(anchor,health+\"\\n\"+anchor,1)\nassert t.replace(health+\"\
+        \\n\"+anchor,anchor,1).replace(old_meta+create+\"\\n\"+new_meta,create,1).replace(\"\
+        $ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager\",\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\"\
+        ,1).replace(\"$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager\",\"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager\"\
+        ,1).replace(capacity+\"\\n\"+anchor,anchor,1).replace(new,old,1)==s\np.write_text(t)\n\
+        print(\"DIAGNOSTIC_ENV_ONLY: swiftshader renderer, 8192 MB data partition,\
+        \ read-only capacity receipts\")\nPYGPU\nbash -n scripts/test-android-installed.image-contrast.generated.sh\n\
+        test \"$(git hash-object scripts/android-restart-race.sh)\" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\n\
+        python3 ../diagnostic/scripts/prepare-api37-log-contrast.py .\nnode --check\
+        \ scripts/analyze-android-restart-race.api37-log-contrast.generated.mjs\n\
+        bash -n scripts/android-restart-race.api37-log-contrast.generated.sh\nbash\
+        \ -n scripts/test-android-installed.image-contrast.generated.sh\nnode ../diagnostic/tests/test-api37-log-contrast.mjs\
+        \ .\n"
+      working-directory: original
+    - name: Fresh stock API37.2 full-process observation with independent FGS trigger
+      id: triggered
+      timeout-minutes: 20
+      env:
+        PASSENGER_RESTART_RACE: '1'
+        PASSENGER_IMAGE_VARIANT: api37.2-google-apis
+        PASSENGER_RESTART_RACE_ONLY: '1'
+      run: bash scripts/test-android-installed.image-contrast.generated.sh
+      working-directory: original
+      continue-on-error: true
+    - name: Fresh identical stock API37.2 full-process observation with no trigger,
+        replay measured idle timing
+      id: control
+      timeout-minutes: 20
+      env:
+        PASSENGER_RESTART_RACE: '1'
+        PASSENGER_IMAGE_VARIANT: api37.2-google-apis
+        PASSENGER_RESTART_RACE_ONLY: '1'
+        PASSENGER_RESTART_NO_TRIGGER: '1'
+      run: 'test -s android/build/restart-race-evidence/race-trigger-slot.json
+
+        test -s android/build/restart-race-evidence/race-first-services-timing.json
+
+        bash scripts/test-android-installed.image-contrast.generated.sh'
+      working-directory: original
+      continue-on-error: true
+      if: always() && steps.triggered.outcome != 'skipped'
+    - name: Retain independent paired evidence (not original acceptance)
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: PassengerCount-api37.2-trigger-no-trigger-${{ github.sha }}
+        path: original/android/build/restart-race-evidence
+        if-no-files-found: warn
+    - name: Preserve independent failure outcomes; never replace original acceptance
+      if: always()
+      env:
+        TRIGGERED: ${{ steps.triggered.outcome }}
+        CONTROL: ${{ steps.control.outcome }}
+      run: 'printf ''triggered=%s control=%s\n'' "$TRIGGERED" "$CONTROL"
+
+        test "$TRIGGERED" = success && test "$CONTROL" = success'
