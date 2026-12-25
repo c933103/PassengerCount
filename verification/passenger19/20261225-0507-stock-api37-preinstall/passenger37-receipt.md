@@ -1,0 +1,11 @@
+# Stock API37.2 pre-install recovery, 2026-12-25 05:07–10 UTC
+
+All three exact public CI ZIPs independently matched listed SHA-256 digests and archive member CRC. These are disposable GitHub-hosted emulator traces, not physical device/production data or APK signing keys.
+
+* 17823949827 run51725221832: 10f442fb27b0f5d706d851681bcbeb0526a521c5309d290ec1f3c0a1ad32fbee — original API37.2 rev8 Google APIs guest, failed before APK installation with "Requested internal only, but not enough space". SurfaceFlinger RegionSampling mapper.ranchu readFromHost abort also reproduced twice; separate API35 arm reached original restart and failed with foreground=false.
+* 17825558820 run51728851123: e9f9d5b7cf3792e099f7308f38a8bf6e61008ff23ff28d4bbea856ebdf9a817c — supported swiftshader, same APK pair, three recorded identical mapper assertion aborts.
+* 17826836114 run51728960429: b64a41db2210da568fc702a557e7d7a834db4c46ad102c5ff6a6aa535e7500ba — supported swiftshader plus 8192MiB data allocation; guest /data 7,206,428 KiB available, host 78,295,056 KiB available, two identical mapper aborts; actual install failed with package service Broken pipe, no app installed and no restart gate.
+
+All use emulator 37.3.10 build16970787, actual guest fingerprint 17/CE4A.260930.018/17096306, exact source d8a2d4e7a4521527937a21163cccf5869ce28c55, exact previous signed APK pair cdd8aad1efa7690036736c516b3f76d7f42df3a01b0146c3eb863c7e201927bb and 1bcaf70f87ee2320f7f3e667989cfdbf984921a15c98dbf372a043ea50013a00. This distinguishes storage mitigation from remaining renderer/AVD failure, not the Android foreground service bug. Actual stack GoldfishMapper::readFromHost mapper.ranchu, BuildId c8e68b7e8729ffa345751186c065222f; service abort before package installation.
+
+New diagnostic workflow 4db8d71914152b34e1aeeaa3498992f0cbe44bd3 run51729630810 pins CLI tools 22.0 and creates old/default AVD metadata control without booting it. [Known matched minor-version target issue](https://github.com/actions/runner-images/issues/14484) implicated old command-line tools' target=android-0; root cause for this exact guest not yet verified. New diagnostic checks actual target=android-37.2 and 30-second surfaceflinger/system_server PID stability, package service liveness, then unchanged installation and original restart assertions. No production code, gate or deployment changed.
