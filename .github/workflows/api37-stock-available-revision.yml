@@ -1,0 +1,58 @@
+name: PassengerCount stock Android revision inventory (no guest changes)
+on:
+  push:
+    branches: [diagnostic/passenger19-api35-image-contrast-20261223]
+    paths: ['.github/workflows/api37-stock-available-revision.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check official stable SDK catalogue for distinct stock images
+        run: |
+          mkdir inventory
+          python3 - <<'PY'
+          import json, urllib.request, xml.etree.ElementTree as ET, re, hashlib
+          from pathlib import Path
+          from datetime import datetime,timezone
+          def local(t): return t.rsplit('}',1)[-1]
+          def child(e,n): return next((x for x in e if local(x.tag)==n),None)
+          result={'utc':datetime.now(timezone.utc).isoformat(),'priorTestedPackage':'system-images;android-37.2;google_apis;x86_64','priorTestedRevision':'8','priorTestedArchiveSha1':'3bb0633af633263a067acfcb31ddc957bdea7656','sources':[],'stableCandidates':[]}
+          for variant in ('google_apis','google_apis_playstore'):
+              url=f'https://dl.google.com/android/repository/sys-img/{variant}/sys-img2-3.xml'
+              with urllib.request.urlopen(url,timeout=25) as r:
+                  assert r.geturl()==url
+                  raw=r.read(8323073)
+              assert len(raw)<8323073 and b'<!DOCTYPE' not in raw
+              result['sources'].append({'url':url,'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)})
+              doc=ET.fromstring(raw)
+              for pkg in doc.iter():
+                  if local(pkg.tag)!='remotePackage' or pkg.get('obsolete')=='true': continue
+                  path=pkg.get('path','')
+                  m=re.fullmatch(r'system-images;android-(\d+(?:\.\d+)?);'+variant+r';x86_64',path)
+                  if not m or tuple(map(int,m[1].split('.')))<(37,2): continue
+                  channel=child(pkg,'channelRef')
+                  if channel is not None and channel.get('ref')!='channel-0': continue
+                  rev=child(pkg,'revision')
+                  if rev is None: continue
+                  fields={local(x.tag):(x.text or '').strip() for x in rev}
+                  if fields.get('preview','0')!='0': continue
+                  archives=[]
+                  for e in pkg.iter():
+                      if local(e.tag)!='complete':continue
+                      entry={local(x.tag):(x.text or '').strip() for x in e}
+                      if all(k in entry for k in ('size','checksum','url')): archives.append(entry)
+                  if not archives:continue
+                  result['stableCandidates'].append({'path':path,'revision':fields,'archives':archives})
+          print(json.dumps(result,indent=2))
+          Path('inventory/stock-catalogue.json').write_text(json.dumps(result,indent=2))
+          assert result['stableCandidates'], 'No stable comparable SDK candidate listed'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stock-android-revision-inventory
+          path: inventory/
+          if-no-files-found: warn
