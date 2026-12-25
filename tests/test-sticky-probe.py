@@ -36,20 +36,39 @@ class StickyProbeControls(unittest.TestCase):
         self.assertEqual(m.appop_effective("RUN_ANY_IN_BACKGROUND: default"),"default")
         with self.assertRaises(ValueError):m.appop_mode("Uid mode: RUN_ANY_IN_BACKGROUND: ignore")
         with self.assertRaises(ValueError):m.appop_mode("Error: bad query")
-    def test_fresh_modes_do_not_write_appop(self):
+    def test_default_sweep_before_policy_write(self):
         import inspect
         source=inspect.getsource(m.main)
-        self.assertLess(source.index('("fresh-full-no-trigger",False)'),source.index('("split","full-no-trigger","full-trigger")'))
-        self.assertIn('probe.run_case(mode,explicit_allow=False,clear=clear)',source)
+        self.assertLess(source.index('sequences='),source.index('probe.run_case("restricted")'))
+        self.assertIn('explicit_allow=False',source)
         self.assertIn('len(cases)==14',source)
         self.assertIn('scenario=scenario_override or mode.removeprefix("fresh-")',inspect.getsource(m.Probe.run_case))
-    def test_repeat_dwell_is_matched_and_before_restriction(self):
-        import inspect
-        source=inspect.getsource(m.main)
-        self.assertEqual(source.count('for dwell in (0,10)'),2)
-        self.assertLess(source.index('fresh-repeat-'),source.index('allow-repeat-'))
-        self.assertLess(source.index('allow-repeat-'),source.index('probe.run_case("restricted")'))
-        self.assertIn('if home_dwell:time.sleep(home_dwell)',inspect.getsource(m.Probe.setup))
+    def test_prewarm_does_not_enter_foreground(self):
+        source=(ROOT/"tests/sticky-probe/HelperService.java").read_text()
+        block=source[source.index('if (intent!=null'):source.index('NotificationManager nm=')]
+        self.assertIn('stopSelf(id)',block)
+        self.assertNotIn('startForeground',block)
+        self.assertIn('return START_NOT_STICKY',block)
+    def test_actual_active_foreground_apps(self):
+        raw="ACTIVITY MANAGER SERVICES (dumpsys activity services)\nActive foreground apps - user 0:\n  #2: "+m.PKG+"\n    mNumActive=1 mAppOnTop=false mShownWhileTop=true\n  #1: "+m.HELPER+"\n    mNumActive=1 mAppOnTop=true\n"
+        self.assertEqual(m.active_fg_apps(raw),{m.PKG:{"active":1,"onTop":False},m.HELPER:{"active":1,"onTop":True}})
+        with self.assertRaises(ValueError):m.active_fg_apps("error")
+    def test_sweep_overlap_derived_from_guest_events(self):
+        def log(ms,event):
+            return f"12-25 00:00:00.{ms:03}  562  580 I {event}"
+        events=[log(10,"am_proc_died: [0,10,"+m.PKG+",700,15]"),
+                log(20,"am_proc_died: [0,11,"+m.TRACK+",200,4]"),
+                log(21,"am_uid_stopped: 10209"),
+                log(25,"am_foreground_service_start: [0,"+m.HELPER+"/.HelperService,1,PROC_STATE_TOP]"),
+                log(30,"am_foreground_service_stop: [0,"+m.PKG+"/.LocationStickyService,1,PROC_STATE_TOP]"),
+                log(40,"am_proc_start: [0,12,10209,"+m.TRACK+",service,{x}]")]
+        w=m.event_witness("\n".join(events),11,10,12,10209)
+        self.assertTrue(w["qualified"] and w["uidStopDuringAbsence"] and w["helperStartedDuringAbsence"] and w["foregroundStopDuringAbsence"])
+        self.assertEqual(w["absenceMs"],20.0)
+        self.assertEqual(w["foregroundStopOffsetsMs"],[10.0])
+        events[3]=log(45,"am_foreground_service_start: [0,"+m.HELPER+"/.HelperService,1,PROC_STATE_TOP]")
+        self.assertFalse(m.event_witness("\n".join(events),11,10,12,10209)["helperStartedDuringAbsence"])
+        self.assertFalse(m.event_witness("\n".join(events[1:]),11,10,12,10209)["qualified"])
     def test_pid_validation(self):
         self.assertEqual(m.valid_pid("42\n"),42)
         for bad in ("","1 2","-1","0","2; kill 5"):

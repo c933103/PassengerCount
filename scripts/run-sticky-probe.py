@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Diagnostic-only, on a fresh owned hosted emulator. No PassengerCount code."""
-import argparse,json,os,re,subprocess,time
+import argparse,datetime,json,os,re,subprocess,time
 from pathlib import Path
 
 PKG="app.passengercount.stickyprobe"
@@ -40,6 +40,50 @@ def appop_effective(raw):
 def valid_pid(s):
     if not re.fullmatch(r"[1-9]\d*",s.strip()):raise ValueError("not exactly one PID")
     return int(s)
+def active_fg_apps(raw):
+    if not raw.startswith("ACTIVITY MANAGER SERVICES (dumpsys activity services)"):
+        raise ValueError("unsupported services dump")
+    result={}; current=None; in_section=False
+    for line in raw.splitlines():
+        if line.startswith("Active foreground apps - user "):
+            in_section=True;current=None;continue
+        if in_section:
+            if m:=re.fullmatch(r"  #\d+: (\S+)",line):
+                current=m.group(1)
+            elif current and (m:=re.search(r"mNumActive=(\d+) mAppOnTop=(true|false)",line)):
+                result[current]={"active":int(m.group(1)),"onTop":m.group(2)=="true"}
+            elif line and not line.startswith(" "):
+                in_section=False;current=None
+    return result
+def event_witness(raw, old, ui, new, uid):
+    # Guest event timestamps, not host ADB dispatch times. The platform may
+    # announce a new process before a helper enters foreground: that is NOT
+    # a sweep opportunity during target absence.
+    def ts(line):
+        return datetime.datetime.strptime(line[:18], "%m-%d %H:%M:%S.%f")
+    died={}; stopped=[]; starts=[]; demotions=[]; helper_starts=[]
+    for line in raw.splitlines():
+        if m:=re.search(r"am_proc_died: \[0,(\d+),app\.passengercount\.stickyprobe(?::tracking)?,",line):
+            pid=int(m.group(1))
+            if pid in (old,ui):died[pid]=ts(line)
+        if re.search(r"am_uid_stopped: "+str(uid)+r"$",line):
+            stopped.append(ts(line))
+        if re.search(r"am_proc_start: \[0,"+str(new)+r","+str(uid)+r",app\.passengercount\.stickyprobe:tracking,",line):
+            starts.append(ts(line))
+        if "am_foreground_service_stop:" in line and "app.passengercount.stickyprobe/." in line:
+            demotions.append(ts(line))
+        if "am_foreground_service_start:" in line and "app.passengercount.stickyhelper/.HelperService" in line:
+            helper_starts.append(ts(line))
+    if set(died)!={old,ui} or len(starts)!=1:return {"qualified":False}
+    last=max(died.values()); end=starts[0]
+    if end<=last:return {"qualified":False}
+    def rel(x):return round((x-last).total_seconds()*1000,3)
+    return {"qualified":True,"absenceMs":rel(end),
+            "uidStopDuringAbsence":any(last<=x<end for x in stopped),
+            "helperStartedDuringAbsence":any(last<x<end for x in helper_starts),
+            "helperStartOffsetsMs":[rel(x) for x in helper_starts],
+            "foregroundStopOffsetsMs":[rel(x) for x in demotions if x>=last],
+            "foregroundStopDuringAbsence":any(last<=x<end for x in demotions)}
 class Probe:
     def __init__(self,adb,serial,out,kind):
         self.adb=adb; self.serial=serial;self.out=Path(out)
@@ -74,10 +118,19 @@ class Probe:
         read=self.shell("cmd","appops","get","--user","0",PKG,"RUN_ANY_IN_BACKGROUND")
         self.capture(d,name+"-readback",read)
         if appop_effective(read.stdout)!=mode:raise RuntimeError("effective app-op state did not match requested fixture mode")
-    def setup(self,d,explicit_allow=True,clear=True,home_dwell=0):
+    def setup(self,d,explicit_allow=True,clear=True,home_dwell=0,warm_helper=True):
         # Fresh package state only; no adjustment of device-wide policy.
         self.shell("am","force-stop",PKG)
         self.shell("am","force-stop",HELPER)
+        # Ensure stale notification/foreground-app bookkeeping from the previous
+        # case is gone before launching either package. No policy changes.
+        def clean_entries():
+            r=self.shell("dumpsys","activity","services")
+            self.capture(d,"preparation-global-services",r)
+            rows=active_fg_apps(r.stdout)
+            return PKG not in rows and HELPER not in rows
+        if not self.wait(clean_entries,12,step=.3):
+            raise RuntimeError("prior active-foreground-app entries still present")
         self.read_mode(d,"before-clear-mode")
         if clear:self.shell("pm","clear",PKG)
         self.read_mode(d,"after-clear-mode")
@@ -85,10 +138,15 @@ class Probe:
         self.shell("pm","grant",PKG,"android.permission.ACCESS_COARSE_LOCATION")
         self.shell("pm","grant",PKG,"android.permission.ACCESS_FINE_LOCATION")
         self.command("logcat","-b","all","-c")
-        h=self.shell("am","start-foreground-service","-n",HELPER_COMPONENT,"-a","WARM")
-        self.capture(d,"helper-warm",h)
-        if not self.wait(lambda:"StickyHelper: HELPER WARM pid=" in self.log() or re.search(r"StickyHelper\s*:\s*HELPER WARM pid=",self.log()),5):
-            raise RuntimeError("independent helper warm not observed")
+        h=self.shell("am","startservice","-n",HELPER_COMPONENT,"-a","PREWARM")
+        self.capture(d,"helper-process-prewarm",h)
+        if not self.wait(lambda:re.search(r"StickyHelper\s*:\s*HELPER PREWARM pid=",self.log()),5):
+            raise RuntimeError("independent helper process prewarm not observed")
+        if warm_helper:
+            h=self.shell("am","start-foreground-service","-n",HELPER_COMPONENT,"-a","WARM")
+            self.capture(d,"helper-warm",h)
+            if not self.wait(lambda:"StickyHelper: HELPER WARM pid=" in self.log() or re.search(r"StickyHelper\s*:\s*HELPER WARM pid=",self.log()),5):
+                raise RuntimeError("independent helper warm not observed")
         p=self.shell("am","start","-W","-n",PKG+"/.ProbeActivity","--ez","start","true","--es","kind",self.kind)
         self.capture(d,"activity-start",p)
         def initial():
@@ -122,12 +180,12 @@ class Probe:
         (d/"before-kill-services.txt").write_text(before)
         if "isForeground=true" not in before:raise RuntimeError("foreground service not retained after HOME")
         return ui,service
-    def run_case(self,mode,explicit_allow=True,clear=True,scenario_override=None,home_dwell=0):
+    def run_case(self,mode,explicit_allow=True,clear=True,scenario_override=None,home_dwell=0,helper_mode="warm"):
         d=self.out/mode;d.mkdir(parents=True,exist_ok=True)
-        rec={"mode":mode,"kind":self.kind,"qualified":False,"explicitAllow":explicit_allow,"clear":clear,"homeDwellSeconds":home_dwell}
+        rec={"mode":mode,"kind":self.kind,"qualified":False,"explicitAllow":explicit_allow,"clear":clear,"homeDwellSeconds":home_dwell,"helperMode":helper_mode}
         scenario=scenario_override or mode.removeprefix("fresh-")
         try:
-            ui,old=self.setup(d,explicit_allow=explicit_allow,clear=clear,home_dwell=home_dwell)
+            ui,old=self.setup(d,explicit_allow=explicit_allow,clear=clear,home_dwell=home_dwell,warm_helper=helper_mode=="warm")
             raw=(d/"after-clear-mode.stdout").read_text()
             rec.update(initialRecord=appop_mode(raw),initialEffective=appop_effective(raw))
             if not explicit_allow and rec["initialEffective"]!="allow":
@@ -153,6 +211,27 @@ class Probe:
             rec["beforeKillEffective"]=appop_effective((d/"immediately-before-kill-mode.stdout").read_text())
             if scenario!="restricted" and rec["beforeKillEffective"]!="allow":
                 raise RuntimeError("ordinary eligibility changed before kill")
+            global_services=self.shell("dumpsys","activity","services")
+            self.capture(d,"immediately-before-kill-global-services",global_services)
+            active=active_fg_apps(global_services.stdout)
+            if PKG not in active or active[PKG]["active"]!=1:
+                raise RuntimeError("target active-foreground-app entry not established")
+            rec["beforeKillActiveFgApps"]={k:active[k] for k in (PKG,HELPER) if k in active}
+            if helper_mode=="warm" and (HELPER not in active or active[HELPER]["active"]!=1):
+                raise RuntimeError("warm helper active record not verified")
+            if helper_mode!="warm" and HELPER in active:
+                raise RuntimeError("cold helper foreground-app record not absent")
+            helper_pid=self.shell("pidof",HELPER,check=False)
+            self.capture(d,"before-kill-helper-pid",helper_pid)
+            # Same cached process preparation for all arms. A cold FGS means
+            # no active-foreground-app record, not necessarily a cold process.
+            # Retain process-presence evidence; a cold-process restart can
+            # miss the measured UID absence and is not credited as overlap.
+            rec["beforeKillHelperPid"]=valid_pid(helper_pid.stdout) if helper_pid.returncode==0 else None
+            if helper_mode=="warm" and rec["beforeKillHelperPid"] is None:
+                raise RuntimeError("warm helper process was absent")
+            if rec["beforeKillHelperPid"] is None and not absence_is_valid(helper_pid):
+                raise RuntimeError("helper process observation invalid")
             rec["kill_begin_ns"]=time.monotonic_ns()
             kill=self.shell("run-as",PKG,"kill","-9",*(str(p) for p in targets),check=False)
             rec["kill_end_ns"]=time.monotonic_ns()
@@ -219,7 +298,18 @@ class Probe:
         finally:
             # Evidence snapshot before resetting the fixture package's own app-op.
             try:
-                (d/"events.txt").write_text(self.command("logcat","-d","-b","events","-v","threadtime",check=False).stdout)
+                raw=self.command("logcat","-d","-b","events","-v","threadtime").stdout
+                (d/"events.txt").write_text(raw)
+                if scenario!="split" and "terminal" in rec:
+                    uidraw=(self.out/"target-uid.txt").read_text()
+                    uid=int(re.search(r"uid:(\d+)",uidraw).group(1))
+                    rec["eventWitness"]=event_witness(raw,rec["old_service_pid"],rec["old_ui_pid"],rec["terminal"]["pid"],uid)
+                    w=rec["eventWitness"]
+                    w["targetNotTopBeforeKill"] = not rec["beforeKillActiveFgApps"][PKG]["onTop"]
+                    w["coldSweepOpportunity"] = (helper_mode=="cold" and w.get("qualified") is True
+                        and w["targetNotTopBeforeKill"] and w.get("uidStopDuringAbsence") is True
+                        and w.get("helperStartedDuringAbsence") is True)
+                    if not w.get("qualified"):rec["qualified"]=False
                 (d/"final-log.txt").write_text(self.log())
             except Exception as exc:rec["evidence_error"]=type(exc).__name__;rec["qualified"]=False
             if scenario=="restricted":
@@ -241,22 +331,17 @@ def main():
     original=probe.read_mode(probe.out,"fresh-install-mode")
     original_effective=appop_effective((probe.out/"fresh-install-mode.stdout").read_text())
     try:
-        # Complete actual default-policy restart tests BEFORE any app-op write.
-        for mode,clear in (("fresh-full-no-trigger",False),("fresh-full-trigger",True)):
-            cases.append(probe.run_case(mode,explicit_allow=False,clear=clear))
-        # Repeat full UID death before any policy write, varying only post-HOME dwell.
-        for repeat in range(2):
-            for dwell in (0,10):
-                cases.append(probe.run_case(f"fresh-repeat-{repeat}-dwell-{dwell}",explicit_allow=False,
-                                            scenario_override="full-no-trigger",home_dwell=dwell))
-        # Explicit controlled ordinary eligibility for this disposable package, not
-        # a claim about fresh install or a change to any production/user app.
-        for mode in ("split","full-no-trigger","full-trigger"):
-            cases.append(probe.run_case(mode))
-        for repeat in range(2):
-            for dwell in (0,10):
-                cases.append(probe.run_case(f"allow-repeat-{repeat}-dwell-{dwell}",
-                                            scenario_override="full-no-trigger",home_dwell=dwell))
+        # All ordinary cases keep real untouched default policy. Counterbalance
+        # cold/no helper/warm order so a first-run boot effect cannot define a group.
+        sequences=(("none","cold","warm"),("cold","warm","none"),("warm","none","cold"),("none","warm","cold"))
+        for repeat,order in enumerate(sequences):
+            for mode in order:
+                scenario="full-no-trigger" if mode=="none" else "full-trigger"
+                cases.append(probe.run_case(f"sweep-{repeat}-{mode}",explicit_allow=False,
+                                            scenario_override=scenario,helper_mode=mode))
+        # Separate service-only control and actual restriction control after
+        # every ordinary observation; no policy writes in the tested cohorts.
+        cases.append(probe.run_case("fresh-split",explicit_allow=False))
         cases.append(probe.run_case("restricted"))
     finally:
         try:
@@ -269,7 +354,7 @@ def main():
             restored=restored_effective==original_effective
         except (RuntimeError,ValueError,subprocess.TimeoutExpired):restored=False
         (probe.out/"mode-restore.json").write_text(json.dumps({"original":original,"originalEffective":original_effective,"restored":restored,"finalRecord":locals().get("restored_mode"),"finalEffective":locals().get("restored_effective")},indent=2)+"\n")
-    (probe.out/"summary.json").write_text(json.dumps({"ordinaryPolicy":"fresh effective default before any explicit allow; separate explicit allow controls on disposable fixture only","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
+    (probe.out/"summary.json").write_text(json.dumps({"ordinaryPolicy":"untouched default; cold helper, warm helper, and no helper; actual overlap separately qualified","cases":cases,"originalModeRestored":restored},indent=2)+"\n")
     print(json.dumps(cases,indent=2))
     # A reproduced denial is an observation, not successful original acceptance.
     return 0 if len(cases)==14 and all(x["qualified"] for x in cases) and restored else 2

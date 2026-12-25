@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 4a10525b4442179e4b5bb6880fbc8e2133fb8787
-          diff -u <(printf '%s\n' .github/workflows/minimal-sticky-probe.yml scripts/run-sticky-probe.py tests/test-sticky-probe.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = 756307ce0bdd96b3f70276db9462d76dd04c489d
+          diff -u <(printf '%s\n' .github/workflows/minimal-sticky-probe.yml scripts/run-sticky-probe.py tests/test-sticky-probe.py tests/sticky-probe/HelperService.java | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
           test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
           bash -n scripts/build-sticky-probe.sh
@@ -62,7 +62,7 @@ jobs:
             sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
           fi
           ldconfig -p | grep -F libpulse.so.0
-      - name: Observe matched repeated full death with short and ten-second HOME dwell, plus controls
+      - name: Observe separately evidenced cold FGS sweeps during complete target UID absence
         timeout-minutes: 12
         run: bash scripts/test-sticky-probe.sh "${{ matrix.api }}" "${{ matrix.kind }}"
       - name: Retain diagnostic evidence, not production acceptance
