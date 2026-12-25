@@ -11,6 +11,6 @@ needle='-no-boot-anim -no-snapshot \\'
 hook='if adb shell pm path "$PACKAGE" | grep -q'
 assert s.count(needle)==1 and s.count(hook)==1
 s=s.replace(needle,'-no-boot-anim -no-snapshot -writable-system \\',1)
-s=s.replace(hook,'bash "${PC_FIXTURE_SOURCE:?}/apply-test-framework.sh" "$ADB" "$SERIAL" 35 "${PC_PATCH_MODE:?}" "$OUT" "$PC_FIXTURE_SOURCE"\n'+hook,1)
-assert s.replace('-no-boot-anim -no-snapshot -writable-system \\',needle,1).replace('bash "${PC_FIXTURE_SOURCE:?}/apply-test-framework.sh" "$ADB" "$SERIAL" 35 "${PC_PATCH_MODE:?}" "$OUT" "$PC_FIXTURE_SOURCE"\n','',1).encode()==raw
+s=s.replace(hook,'bash "${PC_FIXTURE_APPLY:?}" "$ADB" "$SERIAL" 35 "${PC_PATCH_MODE:?}" "$OUT" "$PC_FIXTURE_SOURCE"\n'+hook,1)
+assert s.replace('-no-boot-anim -no-snapshot -writable-system \\',needle,1).replace('bash "${PC_FIXTURE_APPLY:?}" "$ADB" "$SERIAL" 35 "${PC_PATCH_MODE:?}" "$OUT" "$PC_FIXTURE_SOURCE"\n','',1).encode()==raw
 dst.write_text(s)

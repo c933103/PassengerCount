@@ -56,7 +56,8 @@ jobs:
           src="$GITHUB_WORKSPACE/diagnostic/verification/passenger19"
           python3 "$src/20261225-0236-original-framework/generate-original-launcher.py" scripts/test-android-installed.sh scripts/test-framework-original-runtime.sh
           bash -n scripts/test-framework-original-runtime.sh
-          bash -n "$src/20261225-0208-absence-framework/apply-test-framework.sh"
+          python3 "$src/20261225-0236-original-framework/prepare-fixture.py" "$src/20261225-0208-absence-framework/apply-test-framework.sh" "$RUNNER_TEMP/pc-fixture-apply.sh" "$RUNNER_TEMP/pc-fixture-dependencies" "$GITHUB_WORKSPACE/evidence/fixture-dependencies.sha256"
+          bash -n "$RUNNER_TEMP/pc-fixture-apply.sh"
           diff -u scripts/test-android-installed.sh scripts/test-framework-original-runtime.sh > "$GITHUB_WORKSPACE/evidence/original-launcher.diff" || test "$?" = 1
           if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then
             sudo -n apt-get update -qq
@@ -71,6 +72,8 @@ jobs:
         run: |
           set -euo pipefail
           export PC_FIXTURE_SOURCE="$GITHUB_WORKSPACE/diagnostic/verification/passenger19/20261225-0208-absence-framework"
+          export PC_FIXTURE_APPLY="$RUNNER_TEMP/pc-fixture-apply.sh"
+          export PC_FIXTURE_DEPENDENCIES="$RUNNER_TEMP/pc-fixture-dependencies"
           for mode in repack candidate; do
             sha256sum -c "$GITHUB_WORKSPACE/evidence/pair.sha256"
             bash scripts/ensure-android-kvm.sh lifecycle
