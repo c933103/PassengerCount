@@ -1,0 +1,147 @@
+name: PassengerCount API37.2 stock guest supported renderer recovery (diagnostic only)
+'on':
+  push:
+    branches:
+    - diagnostic/passenger19-api35-image-contrast-20261223
+    paths:
+    - .github/workflows/api37-stock-renderer-recovery.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contrast:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+    - name: Only the existing disposable GitHub-hosted runner
+      if: runner.environment != 'github-hosted'
+      run: exit 2
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+        persist-credentials: false
+        path: diagnostic
+    - name: Verify exact integration baseline and diagnostic-only file set
+      shell: bash
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD^)" = 125d68cd08bf683efa95be4df6655d60e52d170c
+
+        diff -u <(printf ''%s\n'' .github/workflows/api37-stock-renderer-recovery.yml | sort) <(git diff --name-only HEAD^
+        HEAD | sort)
+
+        test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+
+        test "$(git hash-object scripts/build-android-tests.sh)" = c3e491b55c83fc937f5d697c38cef124c370bded
+
+        test "$(git hash-object scripts/prepare-api35-image-contrast.py)" = 2720e5410d5477ca410341ae8c89372458116732
+
+        test "$(git hash-object scripts/prepare-api35-extension-contrast.py)" = cce1b48f166f77915baf9064ed8c626b64e586ee
+
+        test "$(git hash-object scripts/prepare-api37-stock-contrast.py)" = e131fb725215154484e26c7fc74b8eaf69b1bffe
+
+        test "$(git hash-object scripts/prepare-api37-instrumentation.py)" = 410f53f014bd3e58b2147eaffe6a91c612a9f2f9
+
+        test "$(git hash-object tests/test-api37-stock-contrast.py)" = 00aef77ff8015e4e63c1026fdcc4f103dd8f2166
+
+        python3 tests/test-api35-image-contrast.py
+
+        python3 tests/test-api35-extension-contrast.py
+
+        python3 tests/test-api37-stock-contrast.py
+
+        '
+      working-directory: diagnostic
+    - uses: actions/checkout@v4
+      with:
+        ref: d8a2d4e7a4521527937a21163cccf5869ce28c55
+        path: original
+        persist-credentials: false
+    - name: Verify original installed acceptance checkout
+      working-directory: original
+      shell: bash
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = d8a2d4e7a4521527937a21163cccf5869ce28c55
+
+        test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+
+        test "$(git hash-object scripts/build-android-tests.sh)" = c3e491b55c83fc937f5d697c38cef124c370bded
+
+        test "$(git hash-object scripts/android-restart-race.sh)" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb
+
+        '
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: original/package-lock.json
+    - run: npm ci
+      working-directory: original
+    - uses: actions/download-artifact@v4
+      with:
+        name: contrast-api35-api37-apks-125d68cd08bf683efa95be4df6655d60e52d170c
+        path: original/android/build
+        run-id: 51725221832
+        github-token: ${{ github.token }}
+    - name: Verify the identical APK pair before any device work
+      shell: bash
+      run: '(cd android/build && sha256sum -c contrast-apks.sha256)
+
+        printf "%s  %s\n" cdd8aad1efa7690036736c516b3f76d7f42df3a01b0146c3eb863c7e201927bb android/build/PassengerCount.apk
+        1bcaf70f87ee2320f7f3e667989cfdbf984921a15c98dbf372a043ea50013a00 android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk
+        | sha256sum -c -
+
+        '
+      working-directory: original
+    - name: Diagnose KVM and grant runner-only access
+      shell: bash
+      run: bash scripts/ensure-android-kvm.sh lifecycle
+      working-directory: original
+    - name: Install headless Android emulator runtime dependency
+      shell: bash
+      run: "set -euo pipefail\n{\n  if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed';\
+        \ then\n    sudo -n apt-get update -qq\n    sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends\
+        \ libpulse0\n  fi\n  dpkg-query -W -f='${Package} ${Version} ${Status}\\\\n' libpulse0\n  if ! ldconfig -p | grep\
+        \ -F 'libpulse.so.0 '; then\n    echo 'EMULATOR_DEPENDENCY_MISSING: libpulse.so.0 is not resolvable'\n    exit 2\n\
+        \  fi\n  echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'\n\
+        } 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt\n"
+      working-directory: original
+    - name: Generate pinned API35 or API37.2 diagnostic shell
+      env:
+        PASSENGER_IMAGE_VARIANT: api37.2-google-apis
+      shell: bash
+      run: "set -euo pipefail\n# Keep the baseline checkout intact apart from separately named diagnostic-only launch helpers.\n\
+        for helper in prepare-api35-image-contrast.py prepare-api35-extension-contrast.py prepare-api37-stock-contrast.py;\
+        \ do\n  test ! -e \"scripts/$helper\" || cmp \"../diagnostic/scripts/$helper\" \"scripts/$helper\"\n  cp \"../diagnostic/scripts/$helper\"\
+        \ \"scripts/$helper\"\ndone\ncase \"$PASSENGER_IMAGE_VARIANT\" in\n  google-apis) helper=prepare-api35-extension-contrast.py\
+        \ ;;\n  api37.2-google-apis) helper=prepare-api37-stock-contrast.py ;;\n  *) exit 2 ;;\nesac\npython3 \"scripts/$helper\"\
+        \ prepare \"$PASSENGER_IMAGE_VARIANT\" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh\n\
+        python3 - <<'PYGPU'\nfrom pathlib import Path\np=Path(\"scripts/test-android-installed.image-contrast.generated.sh\"\
+        )\ns=p.read_text()\nold=\"-gpu swiftshader_indirect -accel on\"\nnew=\"-gpu swiftshader -accel on\"\nassert s.count(old)==1\
+        \ and new not in s\nt=s.replace(old,new,1)\nassert t.replace(new,old,1)==s\np.write_text(t)\nprint(\"DIAGNOSTIC_RENDERER_ONLY:\
+        \ swiftshader_indirect -> swiftshader\")\nPYGPU\nbash -n scripts/test-android-installed.image-contrast.generated.sh\n\
+        test \"$(git hash-object scripts/android-restart-race.sh)\" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\n"
+      working-directory: original
+    - name: Run unchanged journal and restart assertions on pinned diagnostic guest
+      id: installed
+      timeout-minutes: 20
+      env:
+        PASSENGER_RESTART_RACE: '1'
+        PASSENGER_IMAGE_VARIANT: api37.2-google-apis
+      run: bash scripts/test-android-installed.image-contrast.generated.sh
+      working-directory: original
+    - name: Preserve variant-specific evidence even on original gate failure
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: PassengerCount-stock-api37.2-swiftshader-${{ github.sha }}
+        path: 'original/android/build/lifecycle-evidence
+
+          '
+        if-no-files-found: warn
