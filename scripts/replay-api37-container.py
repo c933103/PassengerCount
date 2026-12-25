@@ -63,6 +63,29 @@ else:
         dex, = result["dexFiles"]
         if dex["disassembledClasses"] != 19981 or result["archive"]["sha256"] != expected_jar:
             raise ValueError("incomplete replay")
+        # dexdump includes the path in its banners. Compare all output bytes
+        # after replacing only the literal input path on each side.
+        direct = Path(work) / "classes.dex"
+        direct.write_bytes((dest / "classes.dex").read_bytes())
+        check = api["bounded_command"]([str(tool), "-d", str(direct)], work, "direct",
+                                       90, limits.total_disassembly_bytes, limits.stderr_bytes)
+        if check["status"] != "completed" or check["stderr"]["bytes"]:
+            raise ValueError(check["status"])
+
+        def normalized(path, source):
+            name = bytes(source)
+            count, digest = 0, hashlib.sha256()
+            with path.open("rb") as stream:
+                for line in stream:
+                    count += line.count(name)
+                    digest.update(line.replace(name, b"classes.dex"))
+            return {"pathMentions": count, "sha256": digest.hexdigest()}
+
+        left = normalized(dest / dex["disassembly"]["file"], dest / "classes.dex")
+        right = normalized(Path(work) / check["stdout"]["file"], direct)
+        if left != right or not left["pathMentions"]:
+            raise ValueError((left, right))
+        receipt.update(normalized=left, direct=check["stdout"])
         receipt.update(transport="archived inputs only", status="completed-static-replay",
                        tool=result["hostTool"], disassembly=dex["disassembly"],
                        disassembledClasses=dex["disassembledClasses"])
