@@ -138,7 +138,7 @@ class Probe:
         self.shell("pm","grant",PKG,"android.permission.ACCESS_COARSE_LOCATION")
         self.shell("pm","grant",PKG,"android.permission.ACCESS_FINE_LOCATION")
         self.command("logcat","-b","all","-c")
-        h=self.shell("am","startservice","-n",HELPER_COMPONENT,"-a","PREWARM")
+        h=self.shell("am","start","-W","-n",HELPER+"/.HelperActivity")
         self.capture(d,"helper-process-prewarm",h)
         if not self.wait(lambda:re.search(r"StickyHelper\s*:\s*HELPER PREWARM pid=",self.log()),5):
             raise RuntimeError("independent helper process prewarm not observed")

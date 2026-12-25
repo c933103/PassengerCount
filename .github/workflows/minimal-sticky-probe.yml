@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 756307ce0bdd96b3f70276db9462d76dd04c489d
-          diff -u <(printf '%s\n' .github/workflows/minimal-sticky-probe.yml scripts/run-sticky-probe.py tests/test-sticky-probe.py tests/sticky-probe/HelperService.java | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git rev-parse HEAD^)" = d8e5e4aa561e412e7c4281e724128d73b69fc980
+          diff -u <(printf '%s\n' .github/workflows/minimal-sticky-probe.yml scripts/run-sticky-probe.py tests/test-sticky-probe.py tests/sticky-probe/HelperService.java tests/sticky-probe/HelperActivity.java tests/sticky-probe/HelperManifest.xml scripts/build-sticky-probe.sh | sort) <(git diff --name-only HEAD^ HEAD | sort)
           test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
           test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
           bash -n scripts/build-sticky-probe.sh

@@ -3,6 +3,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
   <application android:debuggable="true" android:label="Independent sticky probe helper" android:allowBackup="false">
+    <activity android:name="app.passengercount.stickyhelper.HelperActivity" android:exported="true"/>
     <service android:name="app.passengercount.stickyhelper.HelperService" android:exported="true" android:foregroundServiceType="dataSync"/>
   </application>
 </manifest>

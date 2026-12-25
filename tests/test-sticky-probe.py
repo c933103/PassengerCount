@@ -44,11 +44,14 @@ class StickyProbeControls(unittest.TestCase):
         self.assertIn('len(cases)==14',source)
         self.assertIn('scenario=scenario_override or mode.removeprefix("fresh-")',inspect.getsource(m.Probe.run_case))
     def test_prewarm_does_not_enter_foreground(self):
-        source=(ROOT/"tests/sticky-probe/HelperService.java").read_text()
-        block=source[source.index('if (intent!=null'):source.index('NotificationManager nm=')]
-        self.assertIn('stopSelf(id)',block)
-        self.assertNotIn('startForeground',block)
-        self.assertIn('return START_NOT_STICKY',block)
+        import inspect
+        source=(ROOT/"tests/sticky-probe/HelperActivity.java").read_text()
+        self.assertIn("extends Activity",source)
+        self.assertIn("HELPER PREWARM",source)
+        self.assertNotIn("startForeground",source)
+        self.assertNotIn("startService",source)
+        self.assertIn('HELPER+"/.HelperActivity"',inspect.getsource(m.Probe.setup))
+        self.assertNotIn('"startservice"',inspect.getsource(m.Probe.setup))
     def test_actual_active_foreground_apps(self):
         raw="ACTIVITY MANAGER SERVICES (dumpsys activity services)\nActive foreground apps - user 0:\n  #2: "+m.PKG+"\n    mNumActive=1 mAppOnTop=false mShownWhileTop=true\n  #1: "+m.HELPER+"\n    mNumActive=1 mAppOnTop=true\n"
         self.assertEqual(m.active_fg_apps(raw),{m.PKG:{"active":1,"onTop":False},m.HELPER:{"active":1,"onTop":True}})

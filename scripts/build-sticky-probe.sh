@@ -26,5 +26,5 @@ build() {
  "$TOOLS/apksigner" verify --verbose "$OUT/$name.apk" > "$OUT/$name-verification.txt"
 }
 build target AndroidManifest.xml "$SRC/ProbeActivity.java" "$SRC/StickyService.java" "$SRC/LocationStickyService.java" "$SRC/DataStickyService.java"
-build helper HelperManifest.xml "$SRC/HelperService.java"
+build helper HelperManifest.xml "$SRC/HelperService.java" "$SRC/HelperActivity.java"
 (cd "$OUT" && sha256sum target.apk helper.apk > apk-sha256.txt)
