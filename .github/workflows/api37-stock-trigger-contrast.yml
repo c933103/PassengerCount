@@ -27,7 +27,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 0e605ed7ed735454be674e91ae253f34de8b6e3c
+        test "$(git rev-parse HEAD^)" = bdcbdfcc114a25db868d5a56844eb04f87e13e5a
 
         diff -u <(printf ''%s\n'' .github/workflows/api37-stock-trigger-contrast.yml)
         <(git diff --name-only HEAD^ HEAD | sort)
@@ -216,6 +216,8 @@ jobs:
       run: 'test -s android/build/restart-race-evidence/race-trigger-slot.json
 
         test -s android/build/restart-race-evidence/race-first-services-timing.json
+
+        bash scripts/ensure-android-kvm.sh diagnostic
 
         bash scripts/test-android-installed.image-contrast.generated.sh'
       working-directory: original
