@@ -1,0 +1,48 @@
+import importlib.util
+import pathlib
+import subprocess
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location("sticky",ROOT/"scripts/run-sticky-probe.py")
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+def line(event,pid=20,null="true",restricted="false",typ=8,exc=""):
+    return f"12-25 00:00:00.000  {pid}  {pid} I StickyProbe: {event} pid={pid} nullIntent={null} restricted={restricted} type={typ}{(' exception='+exc) if exc else ''}"
+class StickyProbeControls(unittest.TestCase):
+    def test_positive(self):
+        rows,term=m.parse_outcomes("\n".join([line("ENTER"),line("PROMOTED")]),10,8)
+        self.assertEqual(len(rows),2);self.assertEqual(term,[{"outcome":"PROMOTED","pid":20,"restricted":False,"exception":None}])
+    def test_denial(self):
+        _,t=m.parse_outcomes("\n".join([line("ENTER",restricted="true"),line("DENIED",restricted="true",exc="ForegroundServiceStartNotAllowedException")]),10,8)
+        self.assertEqual(t[0]["exception"],"ForegroundServiceStartNotAllowedException");self.assertTrue(t[0]["restricted"])
+    def test_mismatched_pid_not_credited(self):
+        _,t=m.parse_outcomes("\n".join([line("ENTER",pid=20),line("PROMOTED",pid=21)]),10,8);self.assertEqual(t,[])
+    def test_initial_and_old_process_not_credited(self):
+        for log in ("\n".join([line("ENTER",pid=10),line("PROMOTED",pid=10)]),"\n".join([line("ENTER",null="false"),line("PROMOTED",null="false")])):
+            self.assertEqual(m.parse_outcomes(log,10,8),([],[]))
+    def test_no_entry_or_wrong_order(self):
+        for log in (line("PROMOTED"),"\n".join([line("PROMOTED"),line("ENTER")])):
+            self.assertEqual(m.parse_outcomes(log,10,8)[1],[])
+    def test_wrong_type(self):
+        self.assertEqual(m.parse_outcomes("\n".join([line("ENTER",typ=1),line("PROMOTED",typ=1)]),10,8),([],[]))
+    def test_absence_exact_return_code(self):
+        for code,out,err,want in [(1,"","",True),(0,"","",False),(1,"20","",False),(1,"","denied",False),(2,"","",False)]:
+            self.assertEqual(m.absence_is_valid(subprocess.CompletedProcess([],code,out,err)),want)
+    def test_pid_validation(self):
+        self.assertEqual(m.valid_pid("42\n"),42)
+        for bad in ("","1 2","-1","0","2; kill 5"):
+            with self.assertRaises(ValueError):m.valid_pid(bad)
+    def test_manifest_scope_and_process(self):
+        ns="{http://schemas.android.com/apk/res/android}"
+        target=ET.parse(ROOT/"tests/sticky-probe/AndroidManifest.xml").getroot()
+        helper=ET.parse(ROOT/"tests/sticky-probe/HelperManifest.xml").getroot()
+        self.assertNotEqual(target.attrib["package"],helper.attrib["package"])
+        self.assertEqual(target.find("uses-sdk").attrib[ns+"targetSdkVersion"],"35")
+        svcs=target.findall("application/service");self.assertEqual(len(svcs),2)
+        self.assertEqual({r.attrib[ns+"process"] for r in svcs},{":tracking"})
+        self.assertEqual({r.attrib[ns+"foregroundServiceType"] for r in svcs},{"location","dataSync"})
+        self.assertEqual({r.attrib[ns+"exported"] for r in svcs},{"false"})
+        for manifest in (target,helper):
+            self.assertNotIn("android.permission.INTERNET",{x.attrib[ns+"name"] for x in manifest.findall("uses-permission")})
+if __name__=="__main__":unittest.main()

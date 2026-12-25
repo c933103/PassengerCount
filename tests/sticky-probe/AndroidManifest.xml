@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.passengercount.stickyprobe">
+  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <application android:debuggable="true" android:label="Sticky service diagnostic" android:allowBackup="false">
+    <activity android:name=".ProbeActivity" android:exported="true"/>
+    <service android:name=".LocationStickyService" android:process=":tracking" android:foregroundServiceType="location" android:exported="false"/>
+    <service android:name=".DataStickyService" android:process=":tracking" android:foregroundServiceType="dataSync" android:exported="false"/>
+  </application>
+</manifest>

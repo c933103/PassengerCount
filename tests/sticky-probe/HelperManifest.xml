@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.passengercount.stickyhelper">
+  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+  <application android:debuggable="true" android:label="Independent sticky probe helper" android:allowBackup="false">
+    <service android:name="app.passengercount.stickyhelper.HelperService" android:exported="true" android:foregroundServiceType="dataSync"/>
+  </application>
+</manifest>

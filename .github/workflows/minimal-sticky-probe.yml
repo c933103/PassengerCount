@@ -1,0 +1,74 @@
+name: Independent stock sticky foreground-service probe (diagnostic only)
+'on':
+  push:
+    branches:
+      - diagnostic/passenger19-api35-image-contrast-20261223
+    paths:
+      - .github/workflows/minimal-sticky-probe.yml
+      - tests/sticky-probe/**
+      - scripts/build-sticky-probe.sh
+      - scripts/test-sticky-probe.sh
+      - scripts/run-sticky-probe.py
+      - tests/test-sticky-probe.py
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+        kind: [location, dataSync]
+    steps:
+      - name: Only the existing disposable GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify diagnostic-only scope; no production code or original gates changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = f72ceeba34aed7c80d27e12bb40fe6372f648537
+          diff -u <(printf '%s\n' .github/workflows/minimal-sticky-probe.yml scripts/build-sticky-probe.sh scripts/run-sticky-probe.py scripts/test-sticky-probe.sh tests/sticky-probe/AndroidManifest.xml tests/sticky-probe/HelperManifest.xml tests/sticky-probe/ProbeActivity.java tests/sticky-probe/StickyService.java tests/sticky-probe/LocationStickyService.java tests/sticky-probe/DataStickyService.java tests/sticky-probe/HelperService.java tests/test-sticky-probe.py | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+          test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+          bash -n scripts/build-sticky-probe.sh
+          bash -n scripts/test-sticky-probe.sh
+          python3 tests/test-sticky-probe.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK 35 compile tools
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build independent disposable fixture pair
+        run: bash scripts/build-sticky-probe.sh
+      - name: Diagnose KVM and grant runner-only access
+        run: bash scripts/ensure-android-kvm.sh lifecycle
+      - name: Install headless Android emulator runtime dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then
+            sudo -n apt-get update -qq
+            sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
+          fi
+          ldconfig -p | grep -F libpulse.so.0
+      - name: Observe sticky restart, split-process and actual restriction controls
+        timeout-minutes: 12
+        run: bash scripts/test-sticky-probe.sh "${{ matrix.api }}" "${{ matrix.kind }}"
+      - name: Retain diagnostic evidence, not production acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-sticky-probe-api${{ matrix.api }}-${{ matrix.kind }}-${{ github.sha }}
+          path: android/build/sticky-probe/evidence
+          if-no-files-found: warn
