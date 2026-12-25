@@ -1,4 +1,4 @@
-name: PassengerCount API37.2 stock guest supported renderer recovery (diagnostic only)
+name: PassengerCount API37.2 supported renderer and data capacity recovery
 'on':
   push:
     branches:
@@ -26,7 +26,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 125d68cd08bf683efa95be4df6655d60e52d170c
+        test "$(git rev-parse HEAD^)" = 85fda06ad1a0f89796a3f3d964202a64d7866174
 
         diff -u <(printf ''%s\n'' .github/workflows/api37-stock-renderer-recovery.yml | sort) <(git diff --name-only HEAD^
         HEAD | sort)
@@ -123,10 +123,15 @@ jobs:
         \ ;;\n  api37.2-google-apis) helper=prepare-api37-stock-contrast.py ;;\n  *) exit 2 ;;\nesac\npython3 \"scripts/$helper\"\
         \ prepare \"$PASSENGER_IMAGE_VARIANT\" scripts/test-android-installed.sh scripts/test-android-installed.image-contrast.generated.sh\n\
         python3 - <<'PYGPU'\nfrom pathlib import Path\np=Path(\"scripts/test-android-installed.image-contrast.generated.sh\"\
-        )\ns=p.read_text()\nold=\"-gpu swiftshader_indirect -accel on\"\nnew=\"-gpu swiftshader -accel on\"\nassert s.count(old)==1\
-        \ and new not in s\nt=s.replace(old,new,1)\nassert t.replace(new,old,1)==s\np.write_text(t)\nprint(\"DIAGNOSTIC_RENDERER_ONLY:\
-        \ swiftshader_indirect -> swiftshader\")\nPYGPU\nbash -n scripts/test-android-installed.image-contrast.generated.sh\n\
-        test \"$(git hash-object scripts/android-restart-race.sh)\" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\n"
+        )\ns=p.read_text()\nold=\"-gpu swiftshader_indirect -accel on\"\nnew=\"-gpu swiftshader -partition-size 8192 -accel\
+        \ on\"\nassert s.count(old)==1 and new not in s\nt=s.replace(old,new,1)\nassert t.replace(new,old,1)==s\nanchor='adb\
+        \ install \"$ROOT/android/build/PassengerCount.apk\" > \"$OUT/install-target.txt\"'\nassert t.count(anchor)==1\ncapacity='df\
+        \ -Pk \"$TEMP\" > \"$OUT/host-disk-before-install.txt\"\\nadb shell df -k /data > \"$OUT/guest-disk-before-install.txt\"\
+        \\nadb shell dumpsys diskstats > \"$OUT/guest-diskstats-before-install.txt\" || true'\nt=t.replace(anchor,capacity+\"\
+        \\n\"+anchor,1)\nassert t.replace(capacity+\"\\n\"+anchor,anchor,1).replace(new,old,1)==s\np.write_text(t)\nprint(\"\
+        DIAGNOSTIC_ENV_ONLY: swiftshader renderer, 8192 MB data partition, read-only capacity receipts\")\nPYGPU\nbash -n\
+        \ scripts/test-android-installed.image-contrast.generated.sh\ntest \"$(git hash-object scripts/android-restart-race.sh)\"\
+        \ = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\n"
       working-directory: original
     - name: Run unchanged journal and restart assertions on pinned diagnostic guest
       id: installed
@@ -140,7 +145,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-stock-api37.2-swiftshader-${{ github.sha }}
+        name: PassengerCount-stock-api37.2-swiftshader-data8GiB-${{ github.sha }}
         path: 'original/android/build/lifecycle-evidence
 
           '
