@@ -380,7 +380,11 @@ def _collect(serial, output_root, dexdump, adb, limits, interruption):
                     raise Incomplete("unsupported-tool-version", "DEX 041 requires Build Tools 37.0.0")
                 if identity(tool, limits.tool_bytes) != tool_id:
                     raise Incomplete("tool-changed", "dexdump bytes changed before execution")
-                cap = min(limits.disassembly_bytes, limits.total_disassembly_bytes - disassembly_bytes)
+                # DEX 041 packs multiple logical files into one shared container.
+                # Apply the same per-logical-file budget, retaining the aggregate cap.
+                parts = dex["header"].get("members", [])
+                cap = min(limits.disassembly_bytes * max(1, len(parts)),
+                          limits.total_disassembly_bytes - disassembly_bytes)
                 if cap <= 0:
                     raise Incomplete("output-limit", "Aggregate disassembly byte limit exhausted")
                 dex["disassemblyCommand"] = entry.filename + "-dexdump"
@@ -392,6 +396,13 @@ def _collect(serial, output_root, dexdump, adb, limits, interruption):
                     raise Incomplete("dexdump-output-incomplete", "dexdump stderr or empty output prevents complete analysis")
                 if identity(tool, limits.tool_bytes) != tool_id:
                     raise Incomplete("tool-changed", "dexdump bytes changed during execution")
+                if parts:
+                    with (dest / result["stdout"]["file"]).open("rb") as stream:
+                        classes = sum(re.match(rb"\s*Class descriptor\s*:", line) is not None
+                                      for line in stream)
+                    dex["disassembledClasses"] = classes
+                    if classes != sum(part["classes"] for part in parts):
+                        raise Incomplete("dexdump-output-incomplete", "DEX 041 class count mismatch")
                 dex["status"] = "disassembled"
         remaining()
         receipt["status"] = "complete-static-analysis"

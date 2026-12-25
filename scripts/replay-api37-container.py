@@ -1,7 +1,7 @@
 """Offline analysis of the two immutable API 37.2 captures from run 51736489618."""
 from pathlib import Path
 import json
-import re
+import hashlib
 import runpy
 import sys
 import tempfile
@@ -25,39 +25,47 @@ def inspect(root):
     with zipfile.ZipFile(jar) as archive:
         entry, = api["archive_dex_entries"](archive, limits)
         data = archive.read(entry)
-    import hashlib
     if hashlib.sha256(data).hexdigest() != expected_dex:
         raise ValueError("unexpected DEX")
     header = api["dex_header"](data)
     counts = [item["classes"] for item in header["members"]]
     if counts != [6957, 6969, 6055]:
         raise ValueError("unexpected class counts")
-    return data, dict(captures=captures, archiveSHA256=digest, dexSHA256=expected_dex,
+    return jar, dict(captures=captures, archiveSHA256=digest, dexSHA256=expected_dex,
                       header=header, status="headers-only", originalAcceptance=False)
 
 
 def replay(root, tool):
-    data, receipt = inspect(root)
-    revision = (tool.parent / "source.properties").read_text()
-    if re.findall(r"(?m)^Pkg\.Revision\s*=\s*([^\r\n]+)", revision) != ["37.0.0"]:
-        raise ValueError("Build Tools 37.0.0 required")
-    receipt["dexdump"] = identity(tool, limits.tool_bytes)
+    jar, receipt = inspect(root)
     with tempfile.TemporaryDirectory() as work:
-        path = Path(work) / "classes.dex"
-        path.write_bytes(data)
-        # Keep the container intact. Members can share data at absolute offsets.
-        result = api["bounded_command"]([str(tool), "-d", str(path)], work, "dump",
-                                        90, limits.total_disassembly_bytes, limits.stderr_bytes)
-        receipt["command"] = result
-        if result["status"] != "completed" or result["stderr"]["bytes"]:
-            raise ValueError(result)
-        with (Path(work) / result["stdout"]["file"]).open("rb") as stream:
-            classes = sum(re.match(rb"\s*Class descriptor\s*:", line) is not None for line in stream)
-        if classes != sum(part["classes"] for part in receipt["header"]["members"]):
-            raise ValueError(f"disassembled {classes} classes, expected 19981")
-        if identity(tool, limits.tool_bytes) != receipt["dexdump"]:
-            raise ValueError("tool changed")
-    receipt.update(status="completed-static-replay", disassembledClasses=classes)
+        # Only device transport is simulated. The original captured bytes, collector,
+        # installed SDK tool, timeouts, output budgets and status handling are real.
+        shim = Path(work) / "archive-adb"
+        shim.write_text("""#!/usr/bin/env python3
+import hashlib, shutil, sys
+from pathlib import Path
+jar = Path(__file__).with_name("services.jar")
+remote = "/system/framework/services.jar"
+args = sys.argv[1:]
+if args == ["-s", "archive-replay", "shell", "sha256sum", remote]:
+    print(hashlib.sha256(jar.read_bytes()).hexdigest(), remote, sep="  ")
+elif len(args) == 5 and args[:4] == ["-s", "archive-replay", "pull", remote]:
+    shutil.copyfile(jar, args[4])
+else:
+    sys.exit(2)
+""")
+        shim.chmod(0o700)
+        (Path(work) / "services.jar").symlink_to(jar.resolve())
+        dest, code = api["collect"]("archive-replay", work, tool, str(shim))
+        result = json.loads((dest / "receipt.json").read_text())
+        if code or result["status"] != "complete-static-analysis":
+            raise ValueError(result.get("failure", result["status"]))
+        dex, = result["dexFiles"]
+        if dex["disassembledClasses"] != 19981 or result["archive"]["sha256"] != expected_jar:
+            raise ValueError("incomplete replay")
+        receipt.update(transport="archived inputs only", status="completed-static-replay",
+                       tool=result["hostTool"], disassembly=dex["disassembly"],
+                       disassembledClasses=dex["disassembledClasses"])
     print(json.dumps(receipt, indent=2))
 
 
