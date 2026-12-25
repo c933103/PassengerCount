@@ -178,7 +178,41 @@ def bounded_command(command, directory, name, timeout, stdout_limit, stderr_limi
     return record
 
 
+def dex041_header(data):
+    """Validate all logical headers in a v41 container without splitting shared data."""
+    parts = []
+    offset = 0
+    view = memoryview(data)
+    while offset < len(data):
+        if len(parts) >= Limits().dex_count:
+            raise Incomplete("unsupported-dex-layout", "DEX container member limit exceeded")
+        if offset % 4 or len(data) - offset < 120 or data[offset:offset+8] != b"dex\n041\x00":
+            raise Incomplete("malformed-dex", "Invalid DEX 041 member boundary")
+        size, header, endian = struct.unpack_from("<III", data, offset + 32)
+        total, position = struct.unpack_from("<II", data, offset + 112)
+        if endian == 0x78563412:
+            raise Incomplete("unsupported-dex-format", "Byte-swapped DEX is unsupported")
+        end = offset + size
+        if (header != 120 or endian != 0x12345678 or size < header or
+                end > len(data) or total != len(data) or position != offset):
+            raise Incomplete("malformed-dex", "DEX 041 container size or offset mismatch")
+        member = view[offset:end]
+        if hashlib.sha1(member[32:]).digest() != member[12:32]:
+            raise Incomplete("malformed-dex", "DEX 041 member SHA-1 mismatch")
+        if zlib.adler32(member[12:]) & 0xFFFFFFFF != struct.unpack_from("<I", member, 8)[0]:
+            raise Incomplete("malformed-dex", "DEX 041 member Adler-32 mismatch")
+        parts.append({"offset": offset, "bytes": size,
+                      "classes": struct.unpack_from("<I", member, 96)[0]})
+        offset = end
+    if not parts:
+        raise Incomplete("malformed-dex", "Empty DEX 041 container")
+    return {"version": "041", "headerBytes": 120, "members": parts,
+            "headerAndChecksumsValid": True, "requiredHostAnalysis": "SDK dexdump -d"}
+
+
 def dex_header(data):
+    if data.startswith(b"dex\n041\x00"):
+        return dex041_header(data)
     if data.startswith(b"cdex"):
         raise Incomplete("unsupported-dex-format", "Compact DEX is not supported by this collector")
     if len(data) < 8 or not re.fullmatch(rb"dex\n[0-9]{3}\x00", data[:8]):
@@ -306,8 +340,8 @@ def _collect(serial, output_root, dexdump, adb, limits, interruption):
         (dest / "dexdump-source.properties").write_bytes(metadata_bytes)
         receipt["hostTool"]["packageMetadata"] = {"file": "dexdump-source.properties", **metadata_id}
         revision = re.findall(rb"(?m)^Pkg\.Revision\s*=\s*([^\r\n]+)", metadata_bytes)
-        if len(revision) != 1 or not re.fullmatch(rb"35\.[0-9]+\.[0-9]+", revision[0].strip()):
-            raise Incomplete("unsupported-tool-version", "Selected tool metadata is not SDK Build Tools 35")
+        if len(revision) != 1 or not re.fullmatch(rb"(?:35\.[0-9]+\.[0-9]+|37\.0\.0)", revision[0].strip()):
+            raise Incomplete("unsupported-tool-version", "Selected tool metadata is not SDK Build Tools 35 or 37.0.0")
         receipt["hostTool"]["packageRevision"] = revision[0].strip().decode("ascii")
         before = device_hash("device-hash-before")
         receipt["deviceHashBefore"] = before
@@ -342,6 +376,8 @@ def _collect(serial, output_root, dexdump, adb, limits, interruption):
                 path.write_bytes(data)
                 dex.update(file=path.name, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
                 dex["header"] = dex_header(data)
+                if dex["header"]["version"] == "041" and receipt["hostTool"]["packageRevision"] != "37.0.0":
+                    raise Incomplete("unsupported-tool-version", "DEX 041 requires Build Tools 37.0.0")
                 if identity(tool, limits.tool_bytes) != tool_id:
                     raise Incomplete("tool-changed", "dexdump bytes changed before execution")
                 cap = min(limits.disassembly_bytes, limits.total_disassembly_bytes - disassembly_bytes)

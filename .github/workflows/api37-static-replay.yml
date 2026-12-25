@@ -1,0 +1,35 @@
+name: PassengerCount API 37.2 static DEX container replay
+on:
+  push:
+    branches: [diagnostic/pc19-dex041-replay-20261225]
+    paths: ['.github/workflows/api37-static-replay.yml', 'scripts/replay-api37-container.py', 'scripts/capture-android-framework.py', 'tests/test-dex041-container.py']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'c933103/PassengerCount'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/test-dex041-container.py
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17829138278
+          run-id: 51736489618
+          github-token: ${{ github.token }}
+          path: captures
+          merge-multiple: true
+      - name: Validate the two framework artifacts with SDK 37
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;37.0.0'
+          python3 scripts/replay-api37-container.py captures "$ANDROID_HOME/build-tools/37.0.0/dexdump" | tee static-replay.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api37-static-receipt-${{ github.sha }}
+          path: static-replay.json
+          if-no-files-found: error
