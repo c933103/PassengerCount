@@ -1,4 +1,4 @@
-name: PassengerCount API37.2 supported renderer and data capacity recovery
+name: PassengerCount API37.2 corrected command-line tools and verified guest readiness
 'on':
   push:
     branches:
@@ -12,7 +12,7 @@ jobs:
   contrast:
     if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
     - name: Only the existing disposable GitHub-hosted runner
       if: runner.environment != 'github-hosted'
@@ -26,7 +26,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 85fda06ad1a0f89796a3f3d964202a64d7866174
+        test "$(git rev-parse HEAD^)" = 37dbe85ac8db0d73a8b78de276b681498ee8a593
 
         diff -u <(printf ''%s\n'' .github/workflows/api37-stock-renderer-recovery.yml | sort) <(git diff --name-only HEAD^
         HEAD | sort)
@@ -112,6 +112,15 @@ jobs:
         \  fi\n  echo 'EMULATOR_DEPENDENCY_READY: libpulse.so.0 resolves; emulator -version and -accel-check remain required'\n\
         } 2>&1 | tee android/build/lifecycle-evidence/emulator-dependency.txt\n"
       working-directory: original
+    - name: Install exact minor-version-aware Android Command-line Tools 22.0
+      shell: bash
+      working-directory: original
+      run: "set -euo pipefail\nOUT=android/build/lifecycle-evidence\nmkdir -p \"$OUT\"\n\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\"\
+        \ --version > \"$OUT/original-cmdline-tools-version.txt\"\nif test ! -x \"$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager\"\
+        ; then\n  timeout --kill-after=5s 240s \"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\" --install \"cmdline-tools;22.0\"\
+        \ > \"$OUT/cmdline22-install.txt\" 2>&1\nfi\ngrep -E '^Pkg.Revision[[:space:]]*=[[:space:]]*22\\.0(\\.0)?$' \"$ANDROID_HOME/cmdline-tools/22.0/source.properties\"\
+        \ > \"$OUT/pinned-cmdline-tools-version.txt\"\n\"$ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager\" --version >> \"\
+        $OUT/pinned-cmdline-tools-version.txt\"\ntest -x \"$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager\"\n"
     - name: Generate pinned API35 or API37.2 diagnostic shell
       env:
         PASSENGER_IMAGE_VARIANT: api37.2-google-apis
@@ -128,10 +137,31 @@ jobs:
         \ install \"$ROOT/android/build/PassengerCount.apk\" > \"$OUT/install-target.txt\"'\nassert t.count(anchor)==1\ncapacity='df\
         \ -Pk \"$TEMP\" > \"$OUT/host-disk-before-install.txt\"\\nadb shell df -k /data > \"$OUT/guest-disk-before-install.txt\"\
         \\nadb shell dumpsys diskstats > \"$OUT/guest-diskstats-before-install.txt\" || true'\nt=t.replace(anchor,capacity+\"\
-        \\n\"+anchor,1)\nassert t.replace(capacity+\"\\n\"+anchor,anchor,1).replace(new,old,1)==s\np.write_text(t)\nprint(\"\
-        DIAGNOSTIC_ENV_ONLY: swiftshader renderer, 8192 MB data partition, read-only capacity receipts\")\nPYGPU\nbash -n\
-        \ scripts/test-android-installed.image-contrast.generated.sh\ntest \"$(git hash-object scripts/android-restart-race.sh)\"\
-        \ = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\n"
+        \\n\"+anchor,1)\nassert t.replace(capacity+\"\\n\"+anchor,anchor,1).replace(new,old,1)==s\n# The original latest path\
+        \ is preserved for the create-only metadata control.\nfor tool in (\"sdkmanager\",\"avdmanager\"):\n    prior=f'$ANDROID_HOME/cmdline-tools/latest/bin/{tool}'\n\
+        \    fixed=f'$ANDROID_HOME/cmdline-tools/22.0/bin/{tool}'\n    assert t.count(prior)==1\n    t=t.replace(prior,fixed,1)\n\
+        create=r\"\"\"printf 'no\\n' | \"$AVDMANAGER\" create avd -n \"$NAME\" -k \"$IMAGE\" -p \"$TEMP/device\" > \"$OUT/avd-create.txt\"\
+        \ 2>&1\"\"\"\nassert t.count(create)==1\nold_meta=r\"\"\"OLD_NAME=\"${NAME}_metadata_only\"\nold_rc=0\nprintf 'no\\\
+        n' | \"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager\" create avd -n \"$OLD_NAME\" -k \"$IMAGE\" -p \"$TEMP/old-metadata\"\
+        \ > \"$OUT/old-avd-create.txt\" 2>&1 || old_rc=$?\nprintf '%s\\n' \"$old_rc\" > \"$OUT/old-avd-create-exit.txt\"\n\
+        if test -f \"$ANDROID_AVD_HOME/$OLD_NAME.ini\"; then\n  cp \"$ANDROID_AVD_HOME/$OLD_NAME.ini\" \"$OUT/old-avd-target.ini\"\
+        \nfi\n\"\"\"\nnew_meta=r\"\"\"\ncp \"$ANDROID_AVD_HOME/$NAME.ini\" \"$OUT/actual-avd-target.ini\"\ngrep -Fx 'target=android-37.2'\
+        \ \"$OUT/actual-avd-target.ini\" || { echo 'Invalid API37.2 AVD target' >&2; exit 2; }\n\"\"\"\nt=t.replace(create,old_meta+create+\"\
+        \\n\"+new_meta,1)\nhealth=r\"\"\"# Boot completion alone is not sufficient on the observed image; prove stable services.\n\
+        last_pair=\"\"\nstable=0\nfor ((sample=0;sample<60;sample++)); do\n  sf=\"$(adb shell pidof surfaceflinger 2>/dev/null\
+        \ | tr -d '\\r' || true)\"\n  ss=\"$(adb shell pidof system_server 2>/dev/null | tr -d '\\r' || true)\"\n  pair=\"\
+        $sf/$ss\"\n  if [[ -n \"$sf\" && -n \"$ss\" && \"$pair\" == \"$last_pair\" ]]; then stable=$((stable+1)); else stable=0;\
+        \ fi\n  printf '%s\\t%s\\t%s\\t%s\\n' \"$(date -u +%FT%TZ)\" \"$sf\" \"$ss\" \"$stable\" >> \"$OUT/guest-stable-services.tsv\"\
+        \n  last_pair=\"$pair\"\n  if (( stable>=30 )) && adb shell cmd package list packages android 2>/dev/null | grep -qx\
+        \ 'package:android'; then break; fi\n  kill -0 \"$EMU_PID\" 2>/dev/null || break\n  sleep 1\ndone\n(( stable>=30 ))\
+        \ || { echo 'GUEST_FRAMEWORK_CRASH_LOOP: no 30 second service PID stability' | tee \"$OUT/blocker.txt\"; exit 2; }\n\
+        adb shell cmd package list packages android | grep -qx 'package:android'\n\"\"\"\nt=t.replace(anchor,health+\"\\n\"\
+        +anchor,1)\nassert t.replace(health+\"\\n\"+anchor,anchor,1).replace(old_meta+create+\"\\n\"+new_meta,create,1).replace(\"\
+        $ANDROID_HOME/cmdline-tools/22.0/bin/sdkmanager\",\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\",1).replace(\"\
+        $ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager\",\"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager\",1).replace(capacity+\"\
+        \\n\"+anchor,anchor,1).replace(new,old,1)==s\np.write_text(t)\nprint(\"DIAGNOSTIC_ENV_ONLY: swiftshader renderer,\
+        \ 8192 MB data partition, read-only capacity receipts\")\nPYGPU\nbash -n scripts/test-android-installed.image-contrast.generated.sh\n\
+        test \"$(git hash-object scripts/android-restart-race.sh)\" = f30b0be0c39cbb0e7417af57364b7236d0d97dfb\n"
       working-directory: original
     - name: Run unchanged journal and restart assertions on pinned diagnostic guest
       id: installed
@@ -145,7 +175,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-stock-api37.2-swiftshader-data8GiB-${{ github.sha }}
+        name: PassengerCount-stock-api37.2-cmdline22-verified-${{ github.sha }}
         path: 'original/android/build/lifecycle-evidence
 
           '
