@@ -26,10 +26,9 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = d956320ba00b6d0c6f5e8f0f9b2507b06cc8688e
+        test "$(git rev-parse HEAD^)" = ff19d9ec7dd2ca034c0049ab1972570d6ac53e22
 
-        diff -u <(printf ''%s\n'' .github/workflows/api37-playstore-stock-restart-gps.yml verification/passenger19/20261226-0730-pre-attach/pre-attach-gps.py verification/passenger19/20261226-0730-pre-attach/test-pre-attach-gps.py
-        | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/api37-playstore-stock-restart-gps.yml) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
 
@@ -220,7 +219,7 @@ jobs:
         \ No original acceptance claim.' >> \"$OUT/race-result.txt\" || return 2\n''' + s[end:]\np.write_text(s)\nPYGPS\n\
         bash -n scripts/android-restart-race.api37-log-contrast.generated.sh\n\ncp ../diagnostic/verification/passenger19/20261226-0730-pre-attach/pre-attach-gps.py\
         \ scripts/pre-attach-gps.diagnostic.py\npython3 - <<'PYWITNESS'\nfrom pathlib import Path\np=Path('scripts/android-restart-race.api37-log-contrast.generated.sh')\n\
-        s=p.read_text()\nanchor='  if [[ \"$control\" == 1 ]]; then\\n    [[ \"$kind\" == race'\nassert s.count(anchor)==1\n\
+        s=p.read_text()\n# Narrow only the readiness dump; the post-race full logs and both predicates are unchanged.\nold='    race_capture \"$OUT/race-scheduling-logcat.txt\" logcat -d -v threadtime\\n'\nnew=old.rstrip(\"\\n\") + \" PassengerJournalTest:V ActivityManager:V '*:S'\\n\"\nassert s.count(old)==1\ns=s.replace(old,new,1)\nanchor='  if [[ \"$control\" == 1 ]]; then\\n    [[ \"$kind\" == race'\nassert s.count(anchor)==1\n\
         # Only after positive lifecycle classification, never before race trigger/denial.\ns=s.replace(anchor,'''  local witness_code=0\n\
         \  PCIT_ADB=\"$ADB\" PCIT_SERIAL=\"$SERIAL\" python3 \"$ROOT/scripts/pre-attach-gps.diagnostic.py\" \"$OUT/race-result.json\" \"$OUT\" || witness_code=$?\n\
         \  cp \"$ROOT/android/build/contrast-apks.sha256\" \"$ROOT/android/build/diagnostic-gps-source.txt\" \"$OUT/\" ||\
