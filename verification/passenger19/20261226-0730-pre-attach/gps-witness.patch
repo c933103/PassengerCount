@@ -1,0 +1,21 @@
+--- a/android/src/app/passengercount/TrackService.java
++++ b/android/src/app/passengercount/TrackService.java
+@@ -248,6 +248,18 @@
+             try (FileOutputStream out = new FileOutputStream(trackFile(this, target.id), true)) {
+                 out.write((p.toString() + "\n").getBytes(StandardCharsets.UTF_8));
+                 out.getFD().sync();
++                // Diagnostic build only: do not disclose location or raw session token.
++                if ("pcit-crash-race".equals(target.id)) {
++                    try {
++                        byte[] proof = java.security.MessageDigest.getInstance("SHA-256")
++                            .digest(target.token.getBytes(StandardCharsets.UTF_8));
++                        StringBuilder hex = new StringBuilder();
++                        for (byte b : proof) hex.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
++                        android.util.Log.i("PCITGpsWitness",
++                            "survey=pcit-crash-race nativeId=" + p.getString("nativeId")
++                            + " tokenProof=" + hex + " timestamp=" + measured);
++                    } catch (Exception ignored) { /* diagnostic cannot change tracking */ }
++                }
+             }
+         } catch (Exception ignored) {}
+         });

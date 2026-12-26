@@ -1,0 +1,18 @@
+test_UI_process (__main__.Test.test_UI_process) ... ok
+test_bound (__main__.Test.test_bound) ... ok
+test_changed_token (__main__.Test.test_changed_token) ... ok
+test_denial (__main__.Test.test_denial) ... ok
+test_duplicate (__main__.Test.test_duplicate) ... ok
+test_foreground_scope (__main__.Test.test_foreground_scope) ... ok
+test_missing_old (__main__.Test.test_missing_old) ... ok
+test_new (__main__.Test.test_new) ... ok
+test_pid_change (__main__.Test.test_pid_change) ... ok
+test_positive (__main__.Test.test_positive) ... ok
+test_rotated (__main__.Test.test_rotated) ... ok
+test_stale (__main__.Test.test_stale) ... ok
+test_wrong_pid (__main__.Test.test_wrong_pid) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.005s
+
+OK

@@ -1,4 +1,4 @@
-name: PassengerCount API37.2 stock Play Store restart and same-survey GPS diagnostic
+name: PassengerCount API37.2 synthetic durable GPS witness before reattachment
 'on':
   push:
     branches:
@@ -26,10 +26,12 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = d105afc11eccb87dfc04c829b62f13aadc5641ac
+        test "$(git rev-parse HEAD^)" = 7e46e316b6fc8d5bb0ce67ed26888bc18afec4b0
 
-        diff -u <(printf ''%s\n'' .github/workflows/api37-playstore-stock-restart-gps.yml) <(git diff --name-only HEAD^ HEAD
-        | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/api37-playstore-stock-restart-gps.yml verification/passenger19/20261226-0730-pre-attach/README.md
+        verification/passenger19/20261226-0730-pre-attach/gps-witness.patch verification/passenger19/20261226-0730-pre-attach/pre-attach-gps.py
+        verification/passenger19/20261226-0730-pre-attach/test-pre-attach-gps.py verification/passenger19/20261226-0730-pre-attach/test.log
+        | sort) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
 
@@ -52,6 +54,9 @@ jobs:
         python3 tests/test-api35-extension-contrast.py
 
         python3 tests/test-api37-stock-contrast.py
+
+
+        python3 verification/passenger19/20261226-0730-pre-attach/test-pre-attach-gps.py
 
         '
       working-directory: diagnostic
@@ -83,22 +88,54 @@ jobs:
         cache-dependency-path: original/package-lock.json
     - run: npm ci
       working-directory: original
-    - uses: actions/download-artifact@v4
-      with:
-        name: contrast-api35-api37-apks-125d68cd08bf683efa95be4df6655d60e52d170c
-        path: original/android/build
-        run-id: 51725221832
-        github-token: ${{ github.token }}
-    - name: Verify the identical APK pair before any device work
+    - name: Build same ephemeral diagnostic APK pair with synced synthetic append marker
       shell: bash
-      run: '(cd android/build && sha256sum -c contrast-apks.sha256)
+      working-directory: original
+      run: 'set -euo pipefail
 
-        printf "%s  %s\n" cdd8aad1efa7690036736c516b3f76d7f42df3a01b0146c3eb863c7e201927bb android/build/PassengerCount.apk
-        1bcaf70f87ee2320f7f3e667989cfdbf984921a15c98dbf372a043ea50013a00 android/build/lifecycle-tests/PassengerCount-lifecycle-tests.apk
-        | sha256sum -c -
+        sourcefile=android/src/app/passengercount/TrackService.java
+
+        test "$(git hash-object "$sourcefile")" = 634f94eec4b22d59805d8305298e7f25d3a48fcd
+
+        git apply --check ../diagnostic/verification/passenger19/20261226-0730-pre-attach/gps-witness.patch
+
+        git apply ../diagnostic/verification/passenger19/20261226-0730-pre-attach/gps-witness.patch
+
+        test "$(git hash-object "$sourcefile")" = 4240c9aa89d9395dacf2c076b47edf0b88bc530d
+
+        test "$(git diff --name-only)" = "$sourcefile"
+
+        pass="$(python3 -c ''import secrets;print(secrets.token_urlsafe(24))'')"
+
+        keytool -genkeypair -keystore "$RUNNER_TEMP/passengercount-diagnostic.jks" -storepass "$pass" -keypass "$pass" -alias
+        passengercount -keyalg RSA -keysize 2048 -validity 30 -dname "CN=PassengerCount disposable diagnostic"
+
+        export SIGNING_KEYSTORE="$RUNNER_TEMP/passengercount-diagnostic.jks" SIGNING_STORE_PASSWORD="$pass" SIGNING_KEY_PASSWORD="$pass"
+        SIGNING_KEY_ALIAS=passengercount
+
+        bash android/build.sh
+
+        python3 ../diagnostic/scripts/prepare-api37-instrumentation.py .
+
+        bash -n scripts/build-android-tests.api37-contrast.generated.sh
+
+        bash scripts/build-android-tests.api37-contrast.generated.sh
+
+        unset SIGNING_STORE_PASSWORD SIGNING_KEY_PASSWORD pass
+
+        test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+
+        (cd android/build && sha256sum PassengerCount.apk lifecycle-tests/PassengerCount-lifecycle-tests.apk > contrast-apks.sha256)
+
+        printf ''%s\n'' ''diagnostic APK only: synthetic fixture append marker after FileDescriptor.sync; not original acceptance''
+        ''base source blob 634f94eec4b22d59805d8305298e7f25d3a48fcd'' ''instrumented source blob 4240c9aa89d9395dacf2c076b47edf0b88bc530d''
+        > android/build/diagnostic-gps-source.txt
 
         '
+    - name: Verify the identical diagnostic APK pair before any device work
+      shell: bash
       working-directory: original
+      run: (cd android/build && sha256sum -c contrast-apks.sha256)
     - name: Diagnose KVM and grant runner-only access
       shell: bash
       run: bash scripts/ensure-android-kvm.sh lifecycle
@@ -172,7 +209,7 @@ jobs:
         bash -n scripts/test-android-installed.image-contrast.generated.sh\nnode ../diagnostic/tests/test-api37-log-contrast.mjs\
         \ .\n"
       working-directory: original
-    - name: Verify same-survey GPS only after full absence and system foreground restart
+    - name: Observe durable diagnostic GPS before reattachment, retain original assertions
       working-directory: original
       shell: bash
       run: "set -euo pipefail\npython3 - <<'PYGPS'\nfrom pathlib import Path\np = Path('scripts/android-restart-race.api37-log-contrast.generated.sh')\n\
@@ -181,8 +218,21 @@ jobs:
         \ < start\nassert s[start:end].count('\\n') == 1\ns = s[:start] + '''    [[ \"$kind\" == race && \"$independent\"\
         \ == 1 ]] || return 2\n    printf '%s\\\\n' 'Control foreground observed before reattachment. GPS and session checks\
         \ pending.' > \"$OUT/race-result.txt\" || return 2\n    phase verify-race attached\n    printf '%s\\\\n' 'DIAGNOSTIC:\
-        \ no-trigger restart, session/token and GPS journal checks passed after reattachment. No triggered or API35 acceptance\
-        \ claim.' >> \"$OUT/race-result.txt\" || return 2\n''' + s[end:]\np.write_text(s)\nPYGPS\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\n"
+        \ no-trigger original session/token and GPS checks ran after reattachment; consult separate pre-attach witness receipt.\
+        \ No original acceptance claim.' >> \"$OUT/race-result.txt\" || return 2\n''' + s[end:]\np.write_text(s)\nPYGPS\n\
+        bash -n scripts/android-restart-race.api37-log-contrast.generated.sh\n\ncp ../diagnostic/verification/passenger19/20261226-0730-pre-attach/pre-attach-gps.py\
+        \ scripts/pre-attach-gps.diagnostic.py\npython3 - <<'PYWITNESS'\nfrom pathlib import Path\np=Path('scripts/android-restart-race.api37-log-contrast.generated.sh')\n\
+        s=p.read_text()\nanchor='  if [[ \"$control\" == 1 ]]; then\\n    [[ \"$kind\" == race'\nassert s.count(anchor)==1\n\
+        # Only after positive lifecycle classification, never before race trigger/denial.\ns=s.replace(anchor,'''  local witness_code=0\n\
+        \  python3 \"$ROOT/scripts/pre-attach-gps.diagnostic.py\" \"$OUT/race-result.json\" \"$OUT\" || witness_code=$?\n\
+        \  cp \"$ROOT/android/build/contrast-apks.sha256\" \"$ROOT/android/build/diagnostic-gps-source.txt\" \"$OUT/\" ||\
+        \ return 2\n  if [[ \"$control\" == 1 ]]; then\n    [[ \"$kind\" == race''',1)\nneedle='    return 0\\n  fi\\n  #\
+        \ No reattachment until shell proved'\nassert s.count(needle)==1\ns=s.replace(needle,'    [[ \"$witness_code\" ==\
+        \ 0 ]] || return 2\\n'+needle,1)\nneedle2='    > \"$OUT/race-result.txt\"\\n}'\nassert s.count(needle2)==1\ns=s.replace(needle2,'\
+        \    > \"$OUT/race-result.txt\"\\n  [[ \"$witness_code\" == 0 ]] || return 2\\n}',1)\nassert s.count('phase verify-race\
+        \ attached')==1\nassert s.count('phase \"verify-$kind\" attached')==1\ns=s.replace('phase verify-race attached','phase\
+        \ verify-race attached || return $?')\ns=s.replace('phase \"verify-$kind\" attached','phase \"verify-$kind\" attached\
+        \ || return $?')\np.write_text(s)\nPYWITNESS\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\n"
     - name: Fresh stock API37.2 Play Store full-process observation with independent FGS trigger
       id: triggered
       timeout-minutes: 20
@@ -211,11 +261,17 @@ jobs:
       working-directory: original
       continue-on-error: true
       if: always() && steps.triggered.outcome != 'skipped'
+    - name: Retain diagnostic source and exact APK identity even on failed observations
+      if: always()
+      working-directory: original
+      shell: bash
+      run: "set -euo pipefail\nout=android/build/restart-race-evidence\nmkdir -p \"$out\"\nfor f in diagnostic-gps-source.txt\
+        \ contrast-apks.sha256; do\n  if test -s \"android/build/$f\"; then cp \"android/build/$f\" \"$out/$f\"; fi\ndone\n"
     - name: Retain independent paired evidence (not original acceptance)
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-api37.2-playstore-restart-gps-${{ github.sha }}
+        name: PassengerCount-api37.2-diagnostic-synced-GPS-${{ github.sha }}
         path: original/android/build/restart-race-evidence
         if-no-files-found: warn
     - name: Preserve independent failure outcomes; never replace original acceptance
