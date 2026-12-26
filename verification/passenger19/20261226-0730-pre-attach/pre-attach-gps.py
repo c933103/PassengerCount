@@ -2,7 +2,7 @@
 This is not original APK acceptance; no UI or instrumentation reattachment.
 Reads only the specific test log tag and scoped AMS state, never sandbox files.
 """
-import argparse,hashlib,json,pathlib,re,subprocess,time
+import argparse,hashlib,json,os,pathlib,re,subprocess,time
 PACKAGE="app.passengercount"
 PROCESS=PACKAGE+":tracking"
 LIMIT=1048576
@@ -43,7 +43,8 @@ def fg_owned(dump,pid):
     return len(expected)==1 and bool(re.search(r"app=ProcessRecord\{[^\n]* "+re.escape(pid)+r":"+re.escape(PROCESS)+r"/",expected[0])
                             and re.search(r"^\s*isForeground=true(?:\s|$)",expected[0],re.M))
 def adb(*argv,allow_absent=False):
-    out=subprocess.run(["adb",*argv],capture_output=True,timeout=4)
+    command = [os.environ["PCIT_ADB"], "-s", os.environ["PCIT_SERIAL"], *argv]
+    out = subprocess.run(command, capture_output=True, timeout=4)
     if out.stderr or out.returncode not in ((0,1) if allow_absent else (0,)):
         raise ValueError("ADB read-only observation failed: "+argv[0])
     if out.returncode==1 and out.stdout.strip():raise ValueError("ambiguous missing process")

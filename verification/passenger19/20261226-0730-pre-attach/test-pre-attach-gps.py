@@ -24,5 +24,11 @@ class Test(unittest.TestCase):
   with patch.object(w,"adb",return_value=b"999\n"):self.assertRaises(ValueError,w.same_process,"123")
  def test_UI_process(self):
   with patch.object(w,"adb",side_effect=[b"123\n",b"789\n"]):self.assertRaises(ValueError,w.same_process,"123")
+ def test_adb_uses_pinned_executable_and_guest_without_path_lookup(self):
+  with patch.dict(w.os.environ, {"PCIT_ADB": "/sdk/platform-tools/adb", "PCIT_SERIAL": "emulator-5560"},clear=True):
+   result=w.subprocess.CompletedProcess([],0,stdout=b"123\n",stderr=b"")
+   with patch.object(w.subprocess,"run",return_value=result) as run:
+    self.assertEqual(w.adb("shell","pidof",w.PROCESS),b"123\n")
+    run.assert_called_once_with(["/sdk/platform-tools/adb","-s","emulator-5560","shell","pidof",w.PROCESS],capture_output=True,timeout=4)
  def test_bound(self):self.assertRaises(ValueError,w.rows,b"x"*(w.LIMIT+1))
 if __name__=="__main__":unittest.main()
