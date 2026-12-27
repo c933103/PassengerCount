@@ -47,7 +47,15 @@ while (( SECONDS < deadline )); do
   if [[ "$rc" == 1 && ! -s "$out/pid-poll.txt" && ! -s "$out/pid-poll.stderr" ]]; then
     printf '%s\n' "$rc" > "$out/absence-exit.txt"
     date -u +%FT%T.%NZ > "$out/absence-time.txt"
-    timeout 5s adb shell am start-foreground-service -n "$H/.Helper" -a trigger > "$out/trigger.txt" 2>&1 || true
+    # Kernel absence and ActivityManager death notification are independent boundaries.
+    # Observe the already-running log stream before dispatch, rather than accepting an
+    # early transition while the framework still accounts for the old process.
+    source ./framework-death.sh
+    if await_framework_death "$out/logcat.txt" "$T" "$old" "$out/framework-death.txt"; then
+      timeout 5s adb shell am start-foreground-service -n "$H/.Helper" -a trigger > "$out/trigger.txt" 2>&1 || true
+    else
+      printf '%s\n' 'No trigger: framework death absent or replacement already observed' > "$out/trigger.txt"
+    fi
     break
   fi
   sleep .04

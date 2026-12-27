@@ -25,7 +25,8 @@ jobs:
         working-directory: verification/passenger19/20261227-0630-minimal
         run: |
           python3 test_qualify.py
-          for script in build.sh run.sh emulator.sh; do bash -n "$script"; done
+          bash test-framework-death.sh
+          for script in build.sh run.sh emulator.sh framework-death.sh test-framework-death.sh; do bash -n "$script"; done
           bash build.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -58,7 +59,7 @@ jobs:
             sudo -n apt-get update -qq
             sudo -n apt-get install -y -qq --no-install-recommends libpulse0
           fi
-      - name: Fresh stock API35 Play guest with pre-started authenticated ADB, minimal independent FGS pair
+      - name: Fresh stock API35 Play guest with framework-death boundary, minimal independent FGS pair
         working-directory: verification/passenger19/20261227-0630-minimal
         run: bash emulator.sh "${{ matrix.mode }}"
       - uses: actions/upload-artifact@v4
