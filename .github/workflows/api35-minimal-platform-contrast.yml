@@ -1,0 +1,100 @@
+name: PassengerCount minimal platform foreground-registration contrast
+on:
+  push:
+    branches: [diagnostic/passenger19-api35-image-contrast-20261223]
+    paths: [.github/workflows/api35-minimal-platform-contrast.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Only disposable hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Qualifier self-tests and identical disposable APK pair
+        working-directory: verification/passenger19/20261227-0630-minimal
+        run: |
+          python3 test_qualify.py
+          bash -n build.sh run.sh emulator.sh
+          bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minimal-apks
+          path: verification/passenger19/20261227-0630-minimal/apks
+          if-no-files-found: error
+  arm:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [new-entry, preseed]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Only disposable hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/download-artifact@v4
+        with:
+          name: minimal-apks
+          path: verification/passenger19/20261227-0630-minimal/apks
+      - name: KVM and required emulator runtime
+        run: |
+          bash scripts/ensure-android-kvm.sh lifecycle
+          if ! ldconfig -p | grep -F 'libpulse.so.0 '; then
+            sudo -n apt-get update -qq
+            sudo -n apt-get install -y -qq --no-install-recommends libpulse0
+          fi
+      - name: Fresh stock API35 Play guest, minimal independent FGS pair
+        working-directory: verification/passenger19/20261227-0630-minimal
+        run: bash emulator.sh "${{ matrix.mode }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: minimal-${{ matrix.mode }}
+          path: verification/passenger19/20261227-0630-minimal/evidence/${{ matrix.mode }}
+          if-no-files-found: warn
+  qualify:
+    needs: [build, arm]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: minimal-new-entry
+          path: evidence/new-entry
+      - uses: actions/download-artifact@v4
+        with:
+          name: minimal-preseed
+          path: evidence/preseed
+      - name: Require matching APKs, true absence and qualified timing
+        shell: bash
+        run: |
+          set +e
+          python3 verification/passenger19/20261227-0630-minimal/qualify.py evidence > receipt.json
+          rc=$?
+          cat receipt.json
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: minimal-pair-receipt
+          path: receipt.json
+          if-no-files-found: error

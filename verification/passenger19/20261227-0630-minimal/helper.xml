@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.pcdiagnostic.helper">
+  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+  <application android:label="Disposable PC independent helper" android:allowBackup="false" android:debuggable="false">
+    <activity android:name=".Warm" android:exported="true"/>
+    <service android:name=".Helper" android:exported="true" android:foregroundServiceType="dataSync"/>
+  </application>
+</manifest>

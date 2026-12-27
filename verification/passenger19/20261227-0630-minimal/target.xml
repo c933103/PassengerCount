@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.pcdiagnostic.target">
+  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <application android:label="Disposable PC target" android:allowBackup="false" android:debuggable="false">
+    <activity android:name=".Start" android:exported="true"/>
+    <service android:name=".Target" android:exported="false" android:foregroundServiceType="location"/>
+  </application>
+</manifest>
