@@ -1,4 +1,4 @@
-name: PassengerCount API35 visible recovery durable-journal provenance contrast
+name: PassengerCount API35 lossless visible recovery baseline and live absence
 'on':
   push:
     branches:
@@ -27,7 +27,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = c26e68dc791bb9e5b1f03e1408e7bed6aff79cb6
+        test "$(git rev-parse HEAD^)" = 2472d7f7f99fdabc7647d6c1b04aa5eddce89868
 
         diff -u <(printf ''%s\n'' .github/workflows/api35-playstore-stock-fgs-entry-contrast.yml verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py)
         <(git diff --name-only HEAD^ HEAD | sort)
@@ -126,7 +126,7 @@ jobs:
         \ > android/build/diagnostic-preseed-helper-blob.txt\ntest \"$(cat android/build/diagnostic-preseed-helper-blob.txt)\"\
         \ = 8fa6bc46002ec4a70f7f5fdc9fe51d9c0a4c0047\ntest \"$(git hash-object tests/android/RestartRaceTriggerService.java)\"\
         \ = 072efe2c7c868db891696d8797fb46bc8f996a83\ntest \"$(git hash-object tests/android-api37-contrast/JournalLifecycleInstrumentation.java)\"\
-        \ = 732416e001bcae831b85947122b6f14b7f020824\n"
+        \ = 90888134f72d49a93ab4d8ce038e0a9acdd335f5\n"
     - name: Verify the identical diagnostic APK pair before any device work
       shell: bash
       working-directory: original
@@ -272,7 +272,7 @@ jobs:
         p.write_text(u)\nPYPRESEED\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\nbash -n\
         \ scripts/test-android-installed.image-contrast.generated.sh\npython3 ../diagnostic/verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py\
         \ . shell\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\ntest \"$(git hash-object\
-        \ scripts/live-schedule.diagnostic.py)\" = 9633b5a2cb70bca34ef5be56b1ce92534e2c3913\n"
+        \ scripts/live-schedule.diagnostic.py)\" = dac3bf3515797696b02a6188033838059ce742f4\n"
     - name: Fresh stock API35 new helper foreground-app entry after verified absence
       id: triggered
       timeout-minutes: 20
@@ -338,7 +338,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-api35-visible-journal-provenance-${{ github.sha }}
+        name: PassengerCount-api35-visible-recovery-lossless-${{ github.sha }}
         path: original/android/build/restart-race-evidence
         if-no-files-found: warn
     - name: Preserve independent failure outcomes; never replace original acceptance
