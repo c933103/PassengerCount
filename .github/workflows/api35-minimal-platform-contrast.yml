@@ -25,7 +25,7 @@ jobs:
         working-directory: verification/passenger19/20261227-0630-minimal
         run: |
           python3 test_qualify.py
-          bash -n build.sh run.sh emulator.sh
+          for script in build.sh run.sh emulator.sh; do bash -n "$script"; done
           bash build.sh
       - uses: actions/upload-artifact@v4
         with:

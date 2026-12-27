@@ -8,7 +8,7 @@ export PATH="$sdk/platform-tools:$sdk/emulator:$PATH"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/pc-diagnostic-avd"
 mkdir -p "$ANDROID_AVD_HOME"
 tools="$sdk/cmdline-tools/22.0/bin"
-sdkmanager --install "cmdline-tools;22.0"
+"$sdk/cmdline-tools/latest/bin/sdkmanager" --install "cmdline-tools;22.0"
 grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*22\.0(\.0)?$' "$sdk/cmdline-tools/22.0/source.properties"
 image="system-images;android-35;google_apis_playstore;x86_64"
 "$tools/sdkmanager" --install "$image" > "$out/image-install.txt" 2>&1

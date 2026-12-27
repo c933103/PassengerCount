@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 sdk="${ANDROID_HOME:?}"
 bt="$sdk/build-tools/35.0.0"
 jar="$sdk/platforms/android-35/android.jar"
-sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+"$sdk/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0"
 mkdir -p apks tmp
 pass="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
 keytool -genkeypair -storetype PKCS12 -keystore tmp/test.p12 -storepass "$pass" -keypass "$pass" -alias diagnostic -keyalg RSA -keysize 2048 -validity 7 -dname "CN=Disposable FGS diagnostic" >/dev/null 2>&1
