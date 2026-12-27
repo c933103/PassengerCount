@@ -54,6 +54,15 @@ if sys.argv[2]=='java':
         }
         survey.put("stops",stops).put("rows",rows);
         check(fixtures().edit().putString("visibleRecoveryPrefix",prefix).commit(),"fixture journal prefix retained");
+        // Backup only the synthetic pre-death observation in an independent,
+        // fsynced fixture file; never modify the production journal.
+        byte[] prefixBytes=prefix.getBytes(StandardCharsets.UTF_8);
+        check(prefixBytes.length>0 && prefixBytes.length<=32768,"bounded synthetic prefix");
+        try(FileOutputStream out=new FileOutputStream(signal("visible-recovery-prefix"))) {
+            out.write(prefixBytes); out.getFD().sync();
+        }
+        check(hash(signal("visible-recovery-prefix")).equals(hash(prefix)),"fsynced test-prefix copy matches original");
+        logRecoveryBytes("PRE_DEATH",prefix);
         check(bridge.set(KEY,workspace.toString()),"fixture workspace committed with live request");
         Log.i(TAG,"RACE_PERSISTED_ACTIVE id="+id+" prefixSha256="+hash(prefix));
     }
@@ -66,6 +75,22 @@ if sys.argv[2]=='java':
             && "3".equals(s.getJSONArray("rows").getJSONObject(0).getString("boarding"))
             && "pcit-visible-recovery".equals(s.getString("notes")),"same survey, passenger observation and notes");
         return s;
+    }
+    // Only reads the explicitly synthetic fixture, with bounded chunking to
+    // avoid logcat truncation. Count separately from assertions so a failure
+    // preserves its actual input and does not short-circuit diagnosis.
+    private void logRecoveryBytes(String stage,String raw) throws Exception {
+        byte[] bytes=raw.getBytes(StandardCharsets.UTF_8);
+        check(bytes.length<=32768,"bounded synthetic journal evidence");
+        String encoded=android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP);
+        for(int i=0;i<encoded.length();i+=2400)
+            Log.i(TAG,"VISIBLE_JOURNAL_BYTES stage="+stage+" offset="+i+" total="+encoded.length()+" sha256="+hash(raw)+" data="+encoded.substring(i,Math.min(i+2400,encoded.length())));
+        if(encoded.length()==0) Log.i(TAG,"VISIBLE_JOURNAL_BYTES stage="+stage+" offset=0 total=0 sha256="+hash(raw)+" data=");
+    }
+    private int countDenialRows(String raw) throws Exception {
+        int n=0;
+        for(String line:raw.split("\\n")) if(!line.isEmpty() && "foreground_start_denied".equals(new JSONObject(line).optString("event"))) n++;
+        return n;
     }
     private int observedDenials(String raw) throws Exception {
         int n=0;
@@ -89,7 +114,27 @@ if sys.argv[2]=='java':
             && fixtures().getString("crashToken","").equals(TargetAccess.field(request,"token")),"same durable request before user reopen");
         String raw=new String(java.nio.file.Files.readAllBytes(journal(id).toPath()),StandardCharsets.UTF_8);
         String prefix=fixtures().getString("visibleRecoveryPrefix","");
-        check(!prefix.isEmpty() && raw.startsWith(prefix) && observedDenials(raw)==1,"pre-death bytes plus exactly one actual denial preserved");
+        File savedFile=signal("visible-recovery-prefix");
+        String saved=savedFile.isFile()?new String(java.nio.file.Files.readAllBytes(savedFile.toPath()),StandardCharsets.UTF_8):"";
+        logRecoveryBytes("PREFERENCE",prefix);
+        logRecoveryBytes("FSYNCED_PREFIX",saved);
+        logRecoveryBytes("AFTER_DENIAL",raw);
+        int common=0;
+        while(common<saved.length() && common<raw.length() && saved.charAt(common)==raw.charAt(common)) common++;
+        event("visible-journal-compare",new JSONObject()
+          .put("preferenceLength",prefix.getBytes(StandardCharsets.UTF_8).length)
+          .put("fsyncedLength",saved.getBytes(StandardCharsets.UTF_8).length)
+          .put("afterLength",raw.getBytes(StandardCharsets.UTF_8).length)
+          .put("preferenceHash",hash(prefix)).put("fsyncedHash",hash(saved)).put("afterHash",hash(raw))
+          .put("prefEqualsFile",prefix.equals(saved)).put("rawStartsWithSaved",raw.startsWith(saved))
+          .put("commonChars",common).put("preDenialRows",countDenialRows(saved)).put("afterDenialRows",countDenialRows(raw)));
+        // Preserve the old exact-prefix and one-interruption gates, now
+        // independent and with evidence retained even if either one fails.
+        check(!prefix.isEmpty(),"pre-death preference baseline exists");
+        check(!saved.isEmpty() && prefix.equals(saved),"independent fsynced prefix and preference agree");
+        check(raw.startsWith(prefix),"pre-death journal bytes retained");
+        check(countDenialRows(prefix)==0,"fixture had no pre-existing denial row");
+        check(observedDenials(raw)==1,"exactly one actual denial retained");
         check(fixtures().edit().putString("observedDenialBytes",raw).commit(),"capture denial data before UI reopen");
         Log.i(TAG,"OBSERVED_DENIAL_CAPTURED journalSha256="+hash(raw));
     }
