@@ -1,4 +1,4 @@
-name: PassengerCount stock API35 actual-denial visible-user recovery contrast
+name: PassengerCount API35 active live absence and visible recovery contrast
 'on':
   push:
     branches:
@@ -27,7 +27,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 581280544d44ebd9aa10c52918cec6280e7419eb
+        test "$(git rev-parse HEAD^)" = 7ecfb17db27b1958d8cca67270cf99bf00366f76
 
         diff -u <(printf ''%s\n'' .github/workflows/api35-playstore-stock-fgs-entry-contrast.yml verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py)
         <(git diff --name-only HEAD^ HEAD | sort)
@@ -271,7 +271,8 @@ jobs:
         \ || NAME=\"${NAME}_preseed\"'\nassert u.count(oldname)==1\nu=u.replace(oldname,newname,1)\nassert u.replace(newname,oldname,1).replace(new,old,1)==t\n\
         p.write_text(u)\nPYPRESEED\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\nbash -n\
         \ scripts/test-android-installed.image-contrast.generated.sh\npython3 ../diagnostic/verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py\
-        \ . shell\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\n"
+        \ . shell\nbash -n scripts/android-restart-race.api37-log-contrast.generated.sh\ntest \"$(git hash-object\
+        \ scripts/live-schedule.diagnostic.py)\" = 9633b5a2cb70bca34ef5be56b1ce92534e2c3913\n"
     - name: Fresh stock API35 new helper foreground-app entry after verified absence
       id: triggered
       timeout-minutes: 20
@@ -317,7 +318,10 @@ jobs:
         \ retained entry.\n  helper=re.search(r'(?m)^\\s*#\\d+: app\\.passengercount\\.tests\\n\\s*mNumActive=(\\\
         d+)(?:\\s|$)',b)\n  assert active is not None and re.search(r'(?m)^\\s*#\\d+: app\\.passengercount\\n\\\
         s*mNumActive=1(?:\\s|$)',b)\n  outcome=json.loads(read(p,'race-result.json'))\n  assert read(p,'race-absent-pids.exit-code.txt')==b'1\\\
-        n' and not read(p,'race-absent-pids.txt') and not read(p,'race-absent-pids.stderr')\n  assert outcome['interleaved']\
+        n' and not read(p,'race-absent-pids.txt') and not read(p,'race-absent-pids.stderr')\n  receipt=json.loads(read(p,'race-live-absence-timing.json'))\n\
+        \  assert receipt['clock']=='time.monotonic_ns' and receipt['exitCode']==1 and receipt['stdoutBytes']==receipt['stderrBytes']==0\n\
+        \  assert 0<int(read(p,'race-live-watcher-ready.txt'))<=receipt['observedSchedulingNs']<=receipt['pidofCompleteNs']==int(read(p,'race-live-verified-absence-ns.txt'))\n\
+        \  assert receipt['pidofCompleteNs']-receipt['observedSchedulingNs']<=3_100_000_000\n  assert outcome['interleaved']\
         \ is True\n  expected=0 if name=='new-entry' else 1\n  assert read(p,'preseed-mode.txt').strip()==str(expected).encode()\n\
         \  arm={'beforeHelperEntry':None if helper is None else int(helper[1]),'beforeStateQualified':helper is\
         \ None if expected==0 else bool(helper and helper[1]=='1'),'result':outcome['outcome'],'foreground':outcome['foreground'],'cleanupDuringAbsence':outcome['cleanupDuringAbsence'],'newPid':outcome['newPid'],'raceLogSha256':outcome['evidence']['log']['sha256'],'raceServicesSha256':outcome['evidence']['services']['sha256'],'originalExit':read(p,'exit-code.txt').decode().strip()}\n\
@@ -334,7 +338,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-api35-visible-recovery-contrast-${{ github.sha }}
+        name: PassengerCount-api35-live-absence-visible-recovery-${{ github.sha }}
         path: original/android/build/restart-race-evidence
         if-no-files-found: warn
     - name: Preserve independent failure outcomes; never replace original acceptance
