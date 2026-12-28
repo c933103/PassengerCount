@@ -1,11 +1,11 @@
-name: PassengerCount actual API35 Play product queue discriminator
+name: "PassengerCount actual API35 Play product queue: post-teardown timing"
 'on':
   push:
     branches:
     - diagnostic/passenger19-api35-image-contrast-20261223
     paths:
     - .github/workflows/api35-play-product-queue-contrast.yml
-    - verification/passenger19/20261228-0830-product-queue/**
+    - verification/passenger19/20261228-0910-product-queue/**
 permissions:
   contents: read
   actions: read
@@ -27,12 +27,10 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 684caf0b3451d31058fefe484f19c88a6416319a
+        test "$(git rev-parse HEAD^)" = 29ec83aaa28cdf0137b491a1f432d82750239768
 
-        diff -u <(printf ''%s\n'' .github/workflows/api35-play-product-queue-contrast.yml verification/passenger19/20261228-0830-product-queue/README.md
-        verification/passenger19/20261228-0830-product-queue/build-queue.sh verification/passenger19/20261228-0830-product-queue/prepare-product.py
-        verification/passenger19/20261228-0830-product-queue/uid.py verification/passenger19/20261228-0830-product-queue/qualify-product.py
-        | sort) <(git diff --name-only HEAD^ HEAD | sort)
+        diff -u <(printf ''%s\n'' .github/workflows/api35-play-product-queue-contrast.yml verification/passenger19/20261228-0910-product-queue/late-marker.py
+        verification/passenger19/20261228-0910-product-queue/README.md | sort) <(git diff --name-only HEAD^ HEAD | sort)
 
         test "$(git hash-object verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py)"
         = b9feff41c69032686335d64055da644c6950e81a
@@ -71,6 +69,8 @@ jobs:
 
         python3 -m py_compile verification/passenger19/20261228-0830-product-queue/prepare-product.py verification/passenger19/20261228-0830-product-queue/uid.py
         verification/passenger19/20261228-0830-product-queue/qualify-product.py
+
+        python3 -m py_compile verification/passenger19/20261228-0910-product-queue/late-marker.py
 
         '
       working-directory: diagnostic
@@ -133,7 +133,7 @@ jobs:
         assert original.read_text()==raw\nprint('same diagnostic APK fixture helper transformed only',blob(p.read_bytes()))\n\
         PYHELPER\nbash -n scripts/build-android-tests.api37-contrast.generated.sh\npython3 ../diagnostic/verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py\
         \ . java\npython3 ../diagnostic/verification/passenger19/20261228-0830-product-queue/prepare-product.py\
-        \ . java\nbash scripts/build-android-tests.api37-contrast.generated.sh\nunset SIGNING_STORE_PASSWORD SIGNING_KEY_PASSWORD\
+        \ . java\npython3 ../diagnostic/verification/passenger19/20261228-0910-product-queue/late-marker.py .\nbash scripts/build-android-tests.api37-contrast.generated.sh\nunset SIGNING_STORE_PASSWORD SIGNING_KEY_PASSWORD\
         \ pass\ntest \"$(git hash-object tests/android/JournalLifecycleInstrumentation.java)\" = 12577b5349c3ac3bae348e3858c1ff189010ade8\n\
         (cd android/build && sha256sum PassengerCount.apk lifecycle-tests/PassengerCount-lifecycle-tests.apk > contrast-apks.sha256)\n\
         printf '%s\\n' 'diagnostic APK only: synthetic fixture append marker after FileDescriptor.sync; not original\
@@ -142,7 +142,7 @@ jobs:
         \ > android/build/diagnostic-preseed-helper-blob.txt\ntest \"$(cat android/build/diagnostic-preseed-helper-blob.txt)\"\
         \ = 8fa6bc46002ec4a70f7f5fdc9fe51d9c0a4c0047\ntest \"$(git hash-object tests/android/RestartRaceTriggerService.java)\"\
         \ = 072efe2c7c868db891696d8797fb46bc8f996a83\ntest \"$(git hash-object tests/android-api37-contrast/JournalLifecycleInstrumentation.java)\"\
-        \ = 3ff0abf880c9632d13a12a1faad401b0fd2f21a7\n"
+        \ = 5ff0928ae9a477ab8ee6ae075d7475cfdc17c762\n"
     - name: Verify the identical diagnostic APK pair before any device work
       shell: bash
       working-directory: original
@@ -363,7 +363,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: PassengerCount-api35-product-queue-${{ github.sha }}
+        name: PassengerCount-api35-product-queue-late-marker-${{ github.sha }}
         path: original/android/build/restart-race-evidence
         if-no-files-found: warn
     - name: Preserve diagnostic qualification and original exit receipts
