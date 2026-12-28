@@ -27,7 +27,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 7b31f2dfb91417420fa87aa1b7cce7bdb622beb8
+        test "$(git rev-parse HEAD^)" = d2587f94b8e59303ba97d9d9c7a1dfd21c6262eb
 
         diff -u <(printf ''%s\n'' .github/workflows/api35-playstore-stock-fgs-entry-contrast.yml verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py)
         <(git diff --name-only HEAD^ HEAD | sort)
