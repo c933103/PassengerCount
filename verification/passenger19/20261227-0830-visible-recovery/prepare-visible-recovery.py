@@ -21,7 +21,7 @@ if sys.argv[2]=='java':
     assert blob(ORIG.read_bytes())=='12577b5349c3ac3bae348e3858c1ff189010ade8'
     s=JAVA.read_text()
     a='            else if (phase.equals("verify-race")) verifyValidRestart();'
-    b=a+'''
+    b=a.replace("verifyValidRestart();","{ verifyValidRestart(); logBackgroundRestriction(\"after-restored\"); }")+'''
             else if (phase.equals("capture-observed-denial")) captureObservedDenial();
             else if (phase.equals("verify-visible-recovery")) verifyVisibleRecovery();'''
     c='                    Log.i(TAG, "SIGKILL_AFTER_DETACH " + phase + " pid=" + Process.myPid());'
@@ -67,7 +67,27 @@ if sys.argv[2]=='java':
         check(hash(signal("visible-recovery-prefix")).equals(hash(prefix)),"fsynced test-prefix copy matches original");
         logRecoveryBytes("PRE_DEATH",prefix);
         check(bridge.set(KEY,workspace.toString()),"fixture workspace committed with live request");
+        logBackgroundRestriction("before-death");
         Log.i(TAG,"RACE_PERSISTED_ACTIVE id="+id+" prefixSha256="+hash(prefix));
+    }
+    // Public API only. Record the OS policy for this installed target UID,
+    // independently of ServiceRecord FGS eligibility. No settings changed.
+    // An unavailable observation is not an unrestricted result and never
+    // changes the original lifecycle gate.
+    private void logBackgroundRestriction(String stage) {
+        try {
+            ActivityManager manager=(ActivityManager)target.getSystemService(Context.ACTIVITY_SERVICE);
+            if(manager==null || !"app.passengercount".equals(target.getPackageName())
+                || Process.myUid()!=target.getApplicationInfo().uid) {
+                Log.i(TAG,"PCIT_BG_POLICY_UNQUALIFIED stage="+stage);
+                return;
+            }
+            boolean restricted=manager.isBackgroundRestricted();
+            Log.i(TAG,"PCIT_BG_POLICY stage="+stage+" pid="+Process.myPid()+" uid="+Process.myUid()
+                +" package="+target.getPackageName()+" sdk="+android.os.Build.VERSION.SDK_INT+" restricted="+restricted);
+        } catch(RuntimeException e) {
+            Log.i(TAG,"PCIT_BG_POLICY_UNQUALIFIED stage="+stage);
+        }
     }
     private JSONObject activeObservedSurvey(String id) throws Exception {
         JSONObject w=new JSONObject(bridge.get(KEY));
@@ -156,6 +176,7 @@ if sys.argv[2]=='java':
             out.write(exactDenial); out.getFD().sync();
         }
         check(hash(signal("visible-denial-capture")).equals(hash(raw)),"fsynced pre-reopen denial copy");
+        logBackgroundRestriction("after-denial");
         Log.i(TAG,"OBSERVED_DENIAL_CAPTURED journalSha256="+hash(raw));
     }
     private void verifyVisibleRecovery() throws Exception {
@@ -176,6 +197,7 @@ if sys.argv[2]=='java':
             if(r.has("lat") && r.has("lng") && r.has("nativeId")) gps=true;
         }
         check(gps,"GPS appended in same journal before this verification; no fabricated fixes");
+        logBackgroundRestriction("after-visible");
         Log.i(TAG,"VISIBLE_RECOVERY_VERIFIED journalSha256="+hash(raw)+" tokenProof="+hash(fixtures().getString("crashToken","")));
     }
 

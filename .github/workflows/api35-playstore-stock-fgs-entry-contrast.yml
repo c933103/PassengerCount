@@ -27,7 +27,7 @@ jobs:
       shell: bash
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD^)" = 2472d7f7f99fdabc7647d6c1b04aa5eddce89868
+        test "$(git rev-parse HEAD^)" = 7b31f2dfb91417420fa87aa1b7cce7bdb622beb8
 
         diff -u <(printf ''%s\n'' .github/workflows/api35-playstore-stock-fgs-entry-contrast.yml verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py)
         <(git diff --name-only HEAD^ HEAD | sort)
@@ -126,7 +126,7 @@ jobs:
         \ > android/build/diagnostic-preseed-helper-blob.txt\ntest \"$(cat android/build/diagnostic-preseed-helper-blob.txt)\"\
         \ = 8fa6bc46002ec4a70f7f5fdc9fe51d9c0a4c0047\ntest \"$(git hash-object tests/android/RestartRaceTriggerService.java)\"\
         \ = 072efe2c7c868db891696d8797fb46bc8f996a83\ntest \"$(git hash-object tests/android-api37-contrast/JournalLifecycleInstrumentation.java)\"\
-        \ = 90888134f72d49a93ab4d8ce038e0a9acdd335f5\n"
+        \ = e59af86b2714dcdc12869225f7109498e4cc83df\n"
     - name: Verify the identical diagnostic APK pair before any device work
       shell: bash
       working-directory: original
@@ -334,6 +334,58 @@ jobs:
         \ result['visibleRecoverySeparate'].startswith('VISIBLE_RECOVERY_VERIFIED') else True\nexcept (OSError,KeyError,ValueError,TypeError,AssertionError)\
         \ as e:\n result['errors'].append(type(e).__name__+': '+str(e))\n(root/'entry-contrast.json').write_text(json.dumps(result,indent=2)+'\\\
         n')\nprint(json.dumps(result,indent=2))\nPYCONTRAST\n"
+    - name: Qualify public background restriction snapshots separately from the lifecycle gate
+      if: always()
+      working-directory: original
+      shell: bash
+      run: |
+        mkdir -p android/build/restart-race-evidence
+        python3 - <<'PYPOLICY'
+        import hashlib,json,re,sys
+        from pathlib import Path
+        LINE=re.compile(r'^\S+\s+\S+\s+(\d+)\s+\d+\s+I\s+PassengerJournalTest: PCIT_BG_POLICY stage=([a-z-]+) pid=(\d+) uid=(\d+) package=app\.passengercount sdk=35 restricted=(true|false)$')
+        def summarize(raw,outcome,expected):
+            data={'status':'unqualified','records':[],'logSha256':hashlib.sha256(raw).hexdigest(),'scope':'public API snapshots outside absent-process interval; not original acceptance'}
+            try:
+                lines=raw.decode('utf-8','strict').splitlines()
+                uid=None
+                hits={}
+                for i,line in enumerate(lines,1):
+                    if 'PassengerJournalTest: PCIT_BG_POLICY' not in line: continue
+                    match=LINE.fullmatch(line)
+                    if not match: raise ValueError('invalid or unavailable policy marker')
+                    pid,stage,record_pid,raw_uid,restricted=match.groups()
+                    if stage not in expected or stage in hits: raise ValueError('unexpected/duplicate stage')
+                    want=str(outcome['oldPid'] if stage=='before-death' else outcome['newPid'])
+                    if pid!=record_pid or pid!=want or int(raw_uid)<10000: raise ValueError('target identity not qualified')
+                    if uid is not None and uid!=raw_uid: raise ValueError('UID changed')
+                    uid=raw_uid; hits[stage]=i
+                    data['records'].append({'stage':stage,'line':i,'pid':pid,'uid':uid,'restricted':restricted=='true'})
+                if list(hits)!=expected: raise ValueError('required markers missing or out of order')
+                markers=[i for i,l in enumerate(lines,1) if 'PassengerJournalTest: RACE_PERSISTED_ACTIVE id=pcit-crash-race ' in l]
+                if len(markers)!=1 or not hits['before-death']<markers[0]: raise ValueError('pre-death marker ordering')
+                if 'after-denial' in expected:
+                    denied=[i for i,l in enumerate(lines,1) if 'ActivityManager: Service.startForeground() not allowed due to mAllowStartForeground false: service app.passengercount/.TrackService' in l]
+                    captured=[i for i,l in enumerate(lines,1) if 'PassengerJournalTest: OBSERVED_DENIAL_CAPTURED ' in l]
+                    visible=[i for i,l in enumerate(lines,1) if 'PassengerJournalTest: VISIBLE_RECOVERY_VERIFIED ' in l]
+                    if not(len(denied)==len(captured)==len(visible)==1 and markers[0]<denied[0]<hits['after-denial']<captured[0]<hits['after-visible']<visible[0]):
+                        raise ValueError('denial/recovery marker ordering')
+                elif hits['after-restored']<=markers[0] or outcome['outcome']!='foreground-restored':
+                    raise ValueError('restoration not qualified')
+                data['status']='restricted-observed' if any(r['restricted'] for r in data['records']) else 'not-restricted-at-sampled-phases'
+            except (ValueError,KeyError,UnicodeError) as e: data['error']=str(e)
+            return data
+        def main(root):
+            result={}
+            for arm,base,stages in [('new-entry',root,['before-death','after-denial','after-visible']),('preseed',root/'preseed-control',['before-death','after-restored'])]:
+                try:
+                    out=json.loads((base/'race-result.json').read_text())
+                    result[arm]=summarize((base/'logcat-live.txt').read_bytes(),out,stages)
+                except (OSError,ValueError) as e: result[arm]={'status':'unqualified','error':str(e)}
+            (root/'background-policy-contrast.json').write_text(json.dumps(result,indent=2)+'\n')
+            print(json.dumps(result,indent=2))
+        if __name__=='__main__': main(Path('android/build/restart-race-evidence'))
+        PYPOLICY
     - name: Retain independent paired evidence (not original acceptance)
       if: always()
       uses: actions/upload-artifact@v4
