@@ -1,0 +1,86 @@
+name: Independent API35 Play event-gated restart queue
+'on':
+  push:
+    branches:
+      - diagnostic/passenger19-api35-image-contrast-20261223
+    paths:
+      - .github/workflows/api35-play-restart-queue-event-gated.yml
+      - verification/passenger19/20261228-0818-restart-queue/**
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'c933103/PassengerCount' && github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/passenger19-api35-image-contrast-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        helper: [cold, warm]
+        competition: ['0', '1']
+    env:
+      QUEUE_HELPER_MODE: ${{ matrix.helper }}
+      QUEUE_COMPETITION: ${{ matrix.competition }}
+    steps:
+      - name: Require disposable hosted device
+        if: runner.environment != 'github-hosted'
+        run: exit 2
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify unchanged original acceptance and independent probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 55887318db5e97dca1ade1c71f6dd47fecf5ed8a
+          d=verification/passenger19/20261228-0818-restart-queue
+          diff -u <(printf '%s\n' .github/workflows/api35-play-restart-queue-event-gated.yml "$d/README.md" "$d/event_gate.py" "$d/test_gate.py" "$d/prepare.py" | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
+          test "$(git hash-object tests/android/JournalLifecycleInstrumentation.java)" = 12577b5349c3ac3bae348e3858c1ff189010ade8
+          test "$(git hash-object scripts/build-sticky-probe.sh)" = 1fdbfb89300b4e5a143977b3281c63412dacbc78
+          test "$(git hash-object scripts/run-sticky-probe.py)" = 2068e68b8f8b9fbbb08ca852265ad9823a0f4983
+          test "$(git hash-object scripts/test-sticky-probe.sh)" = 7d4d16f11b4f0848d9b96c8eed3a32f53b173e3c
+          python3 verification/passenger19/20261228-0800-restart-queue/test_qualify.py
+          python3 "$d/test_gate.py"
+          python3 "$d/prepare.py" .
+          bash -n scripts/build-restart-queue.generated.sh
+          bash -n scripts/test-restart-queue.generated.sh
+          python3 -m py_compile scripts/run-restart-queue.generated.py scripts/qualify_restart_queue_diagnostic.py scripts/event_gate_restart_queue.py
+          git diff --exit-code
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare SDK and exact AVD metadata tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          if test ! -x "$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager"; then
+            timeout --kill-after=5s 240s "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'cmdline-tools;22.0'
+          fi
+          grep -E '^Pkg.Revision[[:space:]]*=[[:space:]]*22\.0(\.0)?$' "$ANDROID_HOME/cmdline-tools/22.0/source.properties"
+      - name: Build independent three-UID fixtures
+        run: bash scripts/build-restart-queue.generated.sh
+      - name: Diagnose KVM and grant runner-only access
+        run: bash scripts/ensure-android-kvm.sh lifecycle
+      - name: Install headless runtime dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! dpkg-query -W -f='${Status}' libpulse0 2>/dev/null | grep -Fxq 'install ok installed'; then
+            sudo -n apt-get update -qq
+            sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libpulse0
+          fi
+          ldconfig -p | grep -F libpulse.so.0
+      - name: Observe stock restart queue and helper timing
+        timeout-minutes: 19
+        run: bash scripts/test-restart-queue.generated.sh 35 dataSync
+      - name: Retain evidence even if the contrast is unqualified
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: queue-api35-${{ matrix.helper }}-${{ matrix.competition }}-${{ github.sha }}
+          path: android/build/sticky-probe/evidence
+          if-no-files-found: warn
