@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.passengercount.queuefixture">
+  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <application android:debuggable="true" android:label="Disposable restart queue fixture" android:allowBackup="false">
+    <activity android:name=".QueueActivity" android:exported="true"/>
+    <service android:name=".QueueService" android:exported="false"/>
+  </application>
+</manifest>
