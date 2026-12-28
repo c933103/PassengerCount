@@ -1,0 +1,177 @@
+{
+  "artifact_sha256": "e634f1c83e72d6d6abc2c1ec78e9cf09d507249ab68357306c8b3a5508a2fb68",
+  "source_baseline": "android-15.0.0_r1, not exact installed Play build",
+  "rows": [
+    {
+      "arm": "new-entry",
+      "target": {
+        "timestamp": "12-28 02:12:19.549",
+        "service": "app.passengercount/.TrackService",
+        "delay": 10305,
+        "reason": "start-requested"
+      },
+      "pending_candidates": [
+        {
+          "timestamp": "12-28 02:12:18.854",
+          "service": "com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService",
+          "delay": 1000,
+          "reason": "connection",
+          "msBeforeTarget": 695
+        }
+      ],
+      "predicted_delay_ms": 10305,
+      "observed_delay_ms": 10305,
+      "match": true,
+      "foreground_snapshots": [
+        {
+          "file": "race-observation.5O3QAz/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+8s173ms"
+        },
+        {
+          "file": "race-observation.5O3QAz/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+8s148ms"
+        },
+        {
+          "file": "race-observation.C3sGA4/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+2s818ms"
+        },
+        {
+          "file": "race-observation.C3sGA4/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+2s783ms"
+        },
+        {
+          "file": "race-observation.IUwjS0/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+397ms"
+        },
+        {
+          "file": "race-observation.IUwjS0/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+361ms"
+        },
+        {
+          "file": "race-observation.KyccTy/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+4s111ms"
+        },
+        {
+          "file": "race-observation.KyccTy/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+4s46ms"
+        },
+        {
+          "file": "race-observation.cHtrYY/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+5s450ms"
+        },
+        {
+          "file": "race-observation.cHtrYY/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+5s428ms"
+        },
+        {
+          "file": "race-observation.rjNW2t/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+9s967ms"
+        },
+        {
+          "file": "race-observation.rjNW2t/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+9s946ms"
+        },
+        {
+          "file": "race-observation.wFNRAI/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+1s615ms"
+        },
+        {
+          "file": "race-observation.wFNRAI/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+1s581ms"
+        },
+        {
+          "file": "race-observation.weY1Td/services.txt",
+          "header": "ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+7s210ms"
+        },
+        {
+          "file": "race-observation.weY1Td/services.txt",
+          "header": "Restarting ServiceRecord{cfe878a u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "DENIED",
+          "foreground": "false",
+          "nextRestartTime": "+7s187ms"
+        }
+      ]
+    },
+    {
+      "arm": "preseed",
+      "target": {
+        "timestamp": "12-28 02:14:41.162",
+        "service": "app.passengercount/.TrackService",
+        "delay": 1000,
+        "reason": "start-requested"
+      },
+      "pending_candidates": [],
+      "predicted_delay_ms": 1000,
+      "observed_delay_ms": 1000,
+      "match": true,
+      "foreground_snapshots": [
+        {
+          "file": "preseed-control/race-observation.QaF059/services.txt",
+          "header": "ServiceRecord{6653c39 u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "PROC_STATE_TOP",
+          "foreground": "true",
+          "nextRestartTime": "-11s25ms"
+        },
+        {
+          "file": "preseed-control/race-observation.ZqYQ5l/services.txt",
+          "header": "ServiceRecord{6653c39 u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "PROC_STATE_TOP",
+          "foreground": "true",
+          "nextRestartTime": "+267ms"
+        },
+        {
+          "file": "preseed-control/race-observation.ZqYQ5l/services.txt",
+          "header": "Restarting ServiceRecord{6653c39 u0 app.passengercount/.TrackService c:app.passengercount}",
+          "allow": "PROC_STATE_TOP",
+          "foreground": "true",
+          "nextRestartTime": "+240ms"
+        }
+      ]
+    }
+  ]
+}
