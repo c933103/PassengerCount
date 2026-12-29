@@ -1,4 +1,4 @@
-name: PassengerCount API35 helper exit after replacement versus hold
+name: PassengerCount API35 helper exit with passive foreign FGS control
 'on':
   push:
     branches:
@@ -26,7 +26,7 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        test "$(git rev-parse HEAD^)" = 6a799c80efe72e03bfcdd97468c2abe95c07e9d1
+        test "$(git rev-parse HEAD^)" = e48596cb1e89024492095aa807395cda74fcab7c
         diff -u <(printf '%s\n' .github/workflows/api35-play-product-queue-contrast.yml | sort) <(git diff --name-only HEAD^ HEAD | sort)
         test "$(git hash-object verification/passenger19/20261227-0830-visible-recovery/prepare-visible-recovery.py)" = b9feff41c69032686335d64055da644c6950e81a
         test "$(git hash-object scripts/test-android-installed.sh)" = df900a591122c31c94c73a5345a44db39327c44c
@@ -397,6 +397,48 @@ jobs:
         assert s.replace(b,a)==raw
         p.write_text(s)
         PYHOLD
+        python3 - <<'PYQUIET'
+        from pathlib import Path
+        p=Path('scripts/android-restart-race.api37-log-contrast.generated.sh')
+        raw=p.read_text()
+        a='  phase "prepare-$kind" attached'
+        assert raw.count(a)==1
+        # Before the original prepare command starts its timed death fixture.
+        # Observe ordinary stock services; do not stop, disable or alter any.
+        b=r'''  local quiet_dir="$OUT/foreign-fgs-preflight" quiet_count=0 sample=0 foreign_count quiet_deadline=$((SECONDS+45))
+          mkdir -p "$quiet_dir" || return 2
+          while ((SECONDS<quiet_deadline)); do
+            sample=$((sample+1))
+            race_capture "$quiet_dir/$sample.txt" shell dumpsys activity services || return 2
+            foreign_count=$(python3 - "$quiet_dir/$sample.txt" <<'PYFGS'
+        import re,sys
+        from pathlib import Path
+        s=Path(sys.argv[1]).read_text()
+        assert s.startswith('ACTIVITY MANAGER SERVICES (dumpsys activity services)')
+        blocks=re.split(r'(?=^\s*\* (?:[A-Za-z]+ )?ServiceRecord\{)',s,flags=re.M)
+        foreign=[]
+        for b in blocks:
+            if not re.search(r'^\s*isForeground=true(?:\s|$)',b,re.M):continue
+            m=re.match(r'^\s*\* ServiceRecord\{\S+ u\d+ ([^\s}]+/[^\s}]+)',b)
+            assert m, 'unrecognized foreground service record'
+            if m[1].split('/')[0] not in ('app.passengercount','app.passengercount.tests','app.passengercount.queuefixture'):foreign.append(m[1])
+        Path(sys.argv[1]+'.foreign').write_text('\n'.join(foreign)+ ('\n' if foreign else ''))
+        print(len(foreign))
+        PYFGS
+            ) || return 2
+            [[ "$foreign_count" =~ ^[0-9]+$ ]] || return 2
+            if [[ "$foreign_count" == 0 ]]; then quiet_count=$((quiet_count+1)); else quiet_count=0; fi
+            if ((quiet_count>=3)); then break; fi
+            sleep 2
+          done
+          printf '%s %s\n' "$sample" "$quiet_count" > "$quiet_dir/result.txt" || return 2
+          ((quiet_count>=3)) || { echo 'FOREIGN_FGS_PREFLIGHT_NOT_QUIET'; return 2; }
+          phase "prepare-$kind" attached'''
+        # The next command is precisely the original fixture; no extra sampling after it.
+        s=raw.replace(a,b,1)
+        assert s.replace(b,a,1)==raw
+        p.write_text(s)
+        PYQUIET
         bash -n scripts/test-android-installed.image-contrast.generated.sh
         bash -n scripts/android-restart-race.api37-log-contrast.generated.sh
         python3 -m py_compile scripts/live-schedule.diagnostic.py scripts/event_gate_restart_queue.py scripts/product-queue-uid.diagnostic.py
@@ -474,7 +516,6 @@ jobs:
             a['requestedHoldMs']=ms
             a['holdQualified']=False
             try:
-                assert a['qualified'], 'original diagnostic qualifier rejected'
                 d=root/label/'preseed-control'/'queue-1'
                 outcome=json.loads((d/'race-result.json').read_text())
                 live=(d/'logcat-live.txt').read_text().splitlines()
@@ -490,6 +531,15 @@ jobs:
                 assert sum('PassengerRaceTrigger: RACE_HOLD_MS=' in l for l in live)==1
                 a['replacementAfterTriggerMs']=(np[0]-trigger[0]).total_seconds()*1000
                 assert a['replacementAfterTriggerMs']>5000, 'short restart: does not discriminate 5 s exit'
+                preflight=(d/'foreign-fgs-preflight'/'result.txt').read_text().split()
+                assert len(preflight)==2 and int(preflight[1])>=3 and int(preflight[0])>=3
+                def foreign(l):
+                    match=re.search(r'am_foreground_service_(start|stop): \[\d+,([^,]+),',l)
+                    if match and match[2].split('/')[0] not in ('app.passengercount','app.passengercount.tests','app.passengercount.queuefixture'):
+                        return {'event':match[1],'component':match[2],'offsetMs':(q.timestamp(l)-dp[0]).total_seconds()*1000}
+                a['foreignFgChangesDuringAbsence']=[foreign(l) for l in ev if foreign(l) and dp[0]<=q.timestamp(l)<np[0]]
+                assert not a['foreignFgChangesDuringAbsence'], 'foreign FGS start or stop during original absence; contaminated contrast'
+                assert a['qualified'], 'original diagnostic qualifier rejected'
                 assert a['outcome']=='foreground-restored' and a['originalExit']=='0', 'no positive original GPS/foreground observation; retain raw outcome'
                 gps=a['gps']
                 assert gps['status']=='verified-diagnostic-pre-reattachment-durable-gps' and gps['tokenProofMatchesOld'] is True and str(gps['replacementPid'])==new
@@ -501,6 +551,8 @@ jobs:
                 point=q.timestamp(witness[0])
                 assert np[0]<point and 'timestamp='+str(gps['timestamp']) in witness[0]
                 a['firstDurableGpsOffsetMs']=(point-dp[0]).total_seconds()*1000
+                a['foreignFgChangesThroughGps']=[foreign(l) for l in ev if foreign(l) and dp[0]<=q.timestamp(l)<=point]
+                assert not a['foreignFgChangesThroughGps'], 'foreign FGS start or stop through first durable GPS; contaminated contrast'
                 stops=[q.timestamp(l) for l in ev if 'am_foreground_service_stop:' in l and 'app.passengercount.tests/' in l and dp[0]<q.timestamp(l)<=point]
                 a['helperStopOffsetsMs']=[(t-dp[0]).total_seconds()*1000 for t in stops]
                 deaths=[l for l in ev if 'am_proc_died:' in l and ',app.passengercount.tests,' in l and dp[0]<q.timestamp(l)<=point]
